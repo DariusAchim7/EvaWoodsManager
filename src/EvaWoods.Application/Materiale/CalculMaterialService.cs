@@ -61,6 +61,18 @@ public class CalculMaterialService : ICalculMaterialService
             var numarBucati = pieseGrup.Sum(p => p.Cantitate);
             var suprafataM2 = pieseGrup.Sum(p => p.SuprafataM2);
 
+            // Fețele la m² (MDF) se comandă la furnizor: doar suprafața, fără plan de debitare.
+            if (produse.TryGetValue(grup.Key, out var laMetru) && laMetru.EsteLaMetruPatrat)
+            {
+                calcul.ActualizeazaRezultat(
+                    numarTipuri, numarBucati, suprafataM2,
+                    foiTeoretice: 0, foiEstimate: 0, utilizareProcent: 0,
+                    layoutJson: null,
+                    erori: null,
+                    versiuneAlgoritm: OptimizatorDebitare.VersiuneCuranta);
+                continue;
+            }
+
             if (!produse.TryGetValue(grup.Key, out var produs) ||
                 produs.LungimeFoaieMm is not > 0 || produs.LatimeFoaieMm is not > 0)
             {
@@ -76,18 +88,13 @@ public class CalculMaterialService : ICalculMaterialService
             var suprafataFoaieM2 = produs.LungimeFoaieMm.Value * produs.LatimeFoaieMm.Value / 1_000_000m;
             var foiTeoretice = suprafataFoaieM2 > 0 ? Math.Round(suprafataM2 / suprafataFoaieM2, 2) : 0;
 
-            // Regula de rotire: materialul trebuie să permită rotirea, iar piesa fie nu are fibră
-            // direcționată, fie permite explicit rotirea.
+            // Regula de rotire: o decide fiecare piesă (bifa "Poate fi rotită"), nu materialul.
             var pieseDeAsezat = new List<PiesaDeAsezat>();
             foreach (var piesa in pieseGrup)
             {
-                /*
-                 * O piesă cu fibră nu se rotește niciodată în optimizator —
-                 * rotirea ar schimba orientarea fibrei față de ce s-a dorit
-                 * (fibra e mereu pe lungimea piesei, prin convenție).
-                 */
-                var poateRoti = produs.PermiteRotire &&
-                    piesa.DirectieFibra == DirectieFibra.Fara;
+                // Rotirea e decisă pe fiecare piesă. Dacă piesa are fibră și e rotită, fibra
+                // ajunge pe lățime; decizia îi aparține utilizatorului.
+                var poateRoti = piesa.PermiteRotire;
 
                 for (var i = 0; i < piesa.Cantitate; i++)
                 {

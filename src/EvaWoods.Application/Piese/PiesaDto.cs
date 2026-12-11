@@ -21,6 +21,9 @@ public record PiesaDto(
     bool PermiteRotire,
     string? Observatii,
     decimal TotalCantMl,
-    decimal SuprafataM2);
+    decimal SuprafataM2,
+    RolPiesa? Rol = null,
+    bool EsteGenerata = false,
+    bool ModificataManual = false);
 
 public record CorpProiectDto(Guid Id, string Nume);

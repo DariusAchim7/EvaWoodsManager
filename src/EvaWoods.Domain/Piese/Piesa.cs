@@ -26,6 +26,15 @@ public class Piesa
     public string? Observatii { get; private set; }
     public DateTime DataCreare { get; private set; }
 
+    /// <summary>Rolul piesei în corp (doar la piesele generate).</summary>
+    public RolPiesa? Rol { get; private set; }
+
+    /// <summary>Piesa a fost creată de generatorul unui corp; regenerarea corpului o înlocuiește.</summary>
+    public bool EsteGenerata { get; private set; }
+
+    /// <summary>O piesă generată editată manual nu mai e atinsă la regenerare.</summary>
+    public bool ModificataManual { get; private set; }
+
     private Piesa() { }
 
     public static Piesa Creeaza(
@@ -42,7 +51,9 @@ public class Piesa
         Guid? materialCantProdusId = null,
         DirectieFibra directieFibra = DirectieFibra.Fara,
         bool permiteRotire = false,
-        string? observatii = null)
+        string? observatii = null,
+        RolPiesa? rol = null,
+        bool esteGenerata = false)
     {
         Valideaza(proiectId, lungimeMm, latimeMm, cantitate, cantLaturiLungi, cantLaturiScurte);
 
@@ -63,6 +74,8 @@ public class Piesa
             DirectieFibra = directieFibra,
             PermiteRotire = permiteRotire,
             Observatii = string.IsNullOrWhiteSpace(observatii) ? null : observatii.Trim(),
+            Rol = rol,
+            EsteGenerata = esteGenerata,
             DataCreare = DateTime.UtcNow
         };
     }
@@ -97,6 +110,11 @@ public class Piesa
         DirectieFibra = directieFibra;
         PermiteRotire = permiteRotire;
         Observatii = string.IsNullOrWhiteSpace(observatii) ? null : observatii.Trim();
+
+        if (EsteGenerata)
+        {
+            ModificataManual = true;
+        }
     }
 
     private static void Valideaza(Guid proiectId, decimal lungimeMm, decimal latimeMm, int cantitate, int cantLungi, int cantScurte)

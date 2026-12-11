@@ -11,7 +11,9 @@
 @using EvaWoods.Domain.Materiale
 @using EvaWoods.Application.Produse
 @using EvaWoods.Application.Oferte
+@using EvaWoods.Application.Actualizare
 @using EvaWoods.Domain.Produse
+@using EvaWoods.Web.Components.Shared
 
 @inject IProiectService ProiectService
 @inject ICheltuialaService CheltuialaService
@@ -21,6 +23,7 @@
 @inject ICalculMaterialService CalculMaterialService
 @inject IProdusService ProdusService
 @inject IOfertaService OfertaService
+@inject IActualizareProiectService ActualizareService
 
 
 <PageTitle>Detalii proiect</PageTitle>
@@ -124,6 +127,10 @@ else
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Refresh"
                                 OnClick="RecalculeazaMateriale" Disabled="_seRecalculeaza">
                             Recalculează materialele
+                        </MudButton>
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Sync"
+                                OnClick="ActualizeazaTot" Disabled="_seActualizeaza">
+                            Actualizează tot
                         </MudButton>
                         <MudTooltip Text="În curând">
                             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Outlined.Settings" Disabled="true">
@@ -325,6 +332,43 @@ else
                     </MudStack>
                 }
             </MudPaper>
+
+            @if (_rezultatActualizare is not null)
+            {
+                <MudAlert Severity="@(!_rezultatActualizare.Succes ? Severity.Error : _rezultatActualizare.Avertismente.Count > 0 ? Severity.Warning : Severity.Success)"
+                          Class="mb-3" Dense="true" ShowCloseIcon="true" CloseIconClicked="@(() => _rezultatActualizare = null)">
+                    <MudText Typo="Typo.body2">
+                        Actualizat: @_rezultatActualizare.CorpuriRegenerate corpuri regenerate, materialele recalculate, oferta sincronizată.
+                    </MudText>
+                    @foreach (var eroare in _rezultatActualizare.Erori)
+                    {
+                        <MudText Typo="Typo.caption">@eroare</MudText>
+                    }
+                    @foreach (var avertisment in _rezultatActualizare.Avertismente)
+                    {
+                        <MudText Typo="Typo.caption">@avertisment</MudText>
+                    }
+                </MudAlert>
+            }
+            @if (_stare is { AreCeva: true } && _tabActiv >= 2 && _tabActiv <= 6)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mb-3" Dense="true">
+                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="2">
+                        <MudText Typo="Typo.body2">@TextBannerActualizare</MudText>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Sync"
+                                   OnClick="ActualizeazaTot" Disabled="_seActualizeaza">
+                            Actualizează tot
+                        </MudButton>
+                        @if (_stare.PreturiModificate > 0)
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                                       OnClick="ActualizeazaPreturile" Disabled="_seActualizeaza">
+                                Doar prețurile
+                            </MudButton>
+                        }
+                    </MudStack>
+                </MudAlert>
+            }
 
             <MudTabs Elevation="0" Rounded="true" PanelClass="pa-4" @bind-ActivePanelIndex="_tabActiv">
                 <MudTabPanel Text="Informații">
@@ -608,7 +652,7 @@ else
                     </MudGrid>
                 </MudTabPanel>
                 <MudTabPanel Text="Măsurători"><MudAlert Severity="Severity.Info">Modul în construcție.</MudAlert></MudTabPanel>
-                <MudTabPanel Text="Corpuri"><MudAlert Severity="Severity.Info">Modul în construcție.</MudAlert></MudTabPanel>
+                <MudTabPanel Text="Corpuri"><CorpuriTab ProiectId="ProiectId" OnPieseModificate="ReincarcaDupaCorpuri" /></MudTabPanel>
                 <MudTabPanel Text="Piese">
                     <div class="mt-4">
                         <MudGrid Class="mb-4">
@@ -666,6 +710,10 @@ else
                                                 <div>
                                                     <MudText Typo="Typo.body1" Class="font-weight-medium">@($"{piesaMob.LungimeMm:0.#} × {piesaMob.LatimeMm:0.#} mm")</MudText>
                                                     <MudText Typo="Typo.caption" Class="mud-text-secondary">@($"{piesaMob.Cantitate} buc")</MudText>
+                                                    @if (piesaMob.EsteGenerata)
+                                                    {
+                                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ma-0 ml-1">@(piesaMob.ModificataManual ? "Generată · modificată" : "Generată")</MudChip>
+                                                    }
                                                 </div>
                                                 <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
                                                     <MudMenuItem OnClick="@(() => DeschideDialogEditeazaPiesa(piesaMob))">Editează</MudMenuItem>
@@ -708,7 +756,13 @@ else
                                         <MudTh></MudTh>
                                     </HeaderContent>
                                     <RowTemplate>
-                                        <MudTd DataLabel="Dimensiuni">@($"{context.LungimeMm:0.#} × {context.LatimeMm:0.#} mm")</MudTd>
+                                        <MudTd DataLabel="Dimensiuni">
+                                            @($"{context.LungimeMm:0.#} × {context.LatimeMm:0.#} mm")
+                                            @if (context.EsteGenerata)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Class="ml-1">@(context.ModificataManual ? "Generată · modificată" : "Generată")</MudChip>
+                                            }
+                                        </MudTd>
                                         <MudTd DataLabel="Bucăți">@context.Cantitate</MudTd>
                                         <MudTd DataLabel="Material">
                                             @if (context.MaterialNume is not null)
@@ -960,6 +1014,8 @@ else
                                 </MudPaper>
                             }
                         }
+
+                        <FronturiMdf Piese="_piese" ProiectId="ProiectId" />
                     </div>
                 </MudTabPanel>
                 <MudTabPanel Text="Feronerie"><MudAlert Severity="Severity.Info">Modul în construcție.</MudAlert></MudTabPanel>
@@ -1032,6 +1088,10 @@ else
                                         <MudText Typo="Typo.h6">Calcul preț</MudText>
                                         <MudStack Row="true" Spacing="2" Class="d-none d-md-flex">
                                             <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Sync"
+                                                    OnClick="ActualizeazaTot" Disabled="_seActualizeaza">
+                                                Actualizează tot
+                                            </MudButton>
+                                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Sync"
                                                     OnClick="SincronizeazaMateriale" Disabled="_seSincronizeaza">
                                                 Sincronizează materiale și cant
                                             </MudButton>
@@ -1054,6 +1114,10 @@ else
                                         {
                                             <MudAlert Severity="Severity.Warning" Class="mb-3">
                                                 @LiniiCuPretModificat.Count rânduri au preț modificat în catalog față de ofertă. Prețurile din ofertă rămân neschimbate până le actualizezi manual.
+                                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" Class="ml-2"
+                                                           OnClick="ActualizeazaPreturile" Disabled="_seActualizeaza">
+                                                    Actualizează prețurile
+                                                </MudButton>
                                                 <MudButton Variant="Variant.Text" Size="Size.Small" Class="ml-2" OnClick="@(() => _aratArandurileModificate = !_aratArandurileModificate)">
                                                     @(_aratArandurileModificate ? "Ascunde detalii" : "Vezi detalii")
                                                 </MudButton>
@@ -1615,7 +1679,7 @@ else
                             {
                                 <MudText Typo="Typo.caption">
                                     <b>@calcul.MaterialNume:</b>
-                                    @(calcul.LungimeFoaieMm.HasValue ? $" {calcul.LungimeFoaieMm:0}×{calcul.LatimeFoaieMm:0} mm" : " fără dimensiuni")@(_produseCatalog.TryGetValue(calcul.MaterialProdusId, out var prod) ? $", kerf {prod.KerfMm ?? 4:0.#} mm, rotire: {(prod.PermiteRotire ? "Da" : "Nu")}" : "")
+                                    @(calcul.LungimeFoaieMm.HasValue ? $" {calcul.LungimeFoaieMm:0}×{calcul.LatimeFoaieMm:0} mm" : " fără dimensiuni")@(_produseCatalog.TryGetValue(calcul.MaterialProdusId, out var prod) ? $", kerf {prod.KerfMm ?? 4:0.#} mm" : "")
                                 </MudText>
                             }
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">Margine curățare: 10 mm (implicit)</MudText>
@@ -1693,6 +1757,8 @@ else
         }
 
 @code {
+    private static readonly DialogOptions OptiuniDialogProiect = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
     [Parameter] public Guid ProiectId { get; set; }
 
     private ProiectDto? _proiect;
@@ -1744,6 +1810,7 @@ else
             _produseCatalog = (await ProdusService.ObtineToateProduseleAsync()).ToDictionary(p => p.Id);
             _liniiOferta = (await OfertaService.ObtineLiniiAsync(ProiectId)).ToList();
             _rezumatOferta = await OfertaService.ObtineRezumatAsync(ProiectId);
+            _stare = await ActualizareService.ObtineStareAsync(ProiectId);
         }
 
         _seIncarca = false;
@@ -1767,7 +1834,7 @@ else
         if (_proiect is null) return;
 
         var parametri = new DialogParameters { ["ProiectDeEditat"] = _proiect };
-        var dialog = await DialogService.ShowAsync<EditeazaProiectDialog>("Editează proiect", parametri);
+        var dialog = await DialogService.ShowAsync<EditeazaProiectDialog>("Editează proiect", parametri, OptiuniDialogProiect);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })
@@ -1817,6 +1884,24 @@ else
         }
     }
 
+    private async Task ReincarcaDupaCorpuri()
+    {
+        await ReincarcaPieseAsync();
+        StateHasChanged();
+    }
+
+    private async Task ReincarcaPieseAsync()
+    {
+        _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+        await ReincarcaStareAsync();
+    }
+
+    private async Task ReincarcaStareAsync()
+    {
+        _calcule = (await CalculMaterialService.ObtineCalculeAsync(ProiectId)).ToList();
+        _stare = await ActualizareService.ObtineStareAsync(ProiectId);
+    }
+
     private async Task DeschideDialogAdaugaPiese()
     {
         var parametri = new DialogParameters { ["ProiectId"] = ProiectId };
@@ -1826,7 +1911,7 @@ else
 
         if (rezultat is { Canceled: false })
         {
-            _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+            await ReincarcaPieseAsync();
         }
     }
 
@@ -1838,14 +1923,14 @@ else
 
         if (rezultat is { Canceled: false })
         {
-            _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+            await ReincarcaPieseAsync();
         }
     }
 
     private async Task DuplicaPiesa(Guid id)
     {
         await PiesaService.DuplicaPiesaAsync(id);
-        _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+        await ReincarcaPieseAsync();
     }
 
     private async Task StergePiesa(Guid id)
@@ -1861,7 +1946,7 @@ else
         if (rezultat is { Canceled: false })
         {
             await PiesaService.StergePiesaAsync(id);
-            _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+            await ReincarcaPieseAsync();
         }
     }
 
@@ -1870,7 +1955,7 @@ else
         var numarCombinat = await PiesaService.CombinaPieseleIdenticeAsync(ProiectId);
         if (numarCombinat > 0)
         {
-            _piese = (await PiesaService.ObtinePieseDupaProiectAsync(ProiectId)).ToList();
+            await ReincarcaPieseAsync();
         }
     }
 
@@ -2096,10 +2181,70 @@ else
     private async Task SincronizeazaMateriale()
     {
         _seSincronizeaza = true;
-        await OfertaService.SincronizeazaLiniiAutomateAsync(ProiectId);
-        _liniiOferta = (await OfertaService.ObtineLiniiAsync(ProiectId)).ToList();
-        _rezumatOferta = await OfertaService.ObtineRezumatAsync(ProiectId);
-        _seSincronizeaza = false;
+        try
+        {
+            // Dacă piesele s-au schimbat de la ultimul calcul, calculul se refac întâi.
+            await ActualizareService.SincronizeazaOfertaAsync(ProiectId);
+            _liniiOferta = (await OfertaService.ObtineLiniiAsync(ProiectId)).ToList();
+            _rezumatOferta = await OfertaService.ObtineRezumatAsync(ProiectId);
+            await ReincarcaStareAsync();
+        }
+        finally
+        {
+            _seSincronizeaza = false;
+        }
+    }
+
+    private StareActualizareDto? _stare;
+    private RezultatActualizareDto? _rezultatActualizare;
+    private bool _seActualizeaza;
+
+    private string TextBannerActualizare
+    {
+        get
+        {
+            if (_stare is null) return string.Empty;
+
+            var parti = new List<string>();
+            if (_stare.CalculeDepasite) parti.Add("calculele de materiale sunt depășite");
+            if (_stare.OfertaDepasita) parti.Add("oferta nu include ultimele modificări");
+            if (_stare.PreturiModificate > 0) parti.Add($"{_stare.PreturiModificate} prețuri din catalog s-au schimbat");
+            if (parti.Count == 0) return string.Empty;
+
+            var text = string.Join("; ", parti);
+            return char.ToUpper(text[0]) + text[1..] + ".";
+        }
+    }
+
+    private async Task ActualizeazaTot()
+    {
+        _seActualizeaza = true;
+        _rezultatActualizare = null;
+        try
+        {
+            _rezultatActualizare = await ActualizareService.ActualizeazaTotAsync(ProiectId);
+            await IncarcaProiect();
+        }
+        finally
+        {
+            _seActualizeaza = false;
+        }
+    }
+
+    private async Task ActualizeazaPreturile()
+    {
+        _seActualizeaza = true;
+        try
+        {
+            await OfertaService.ActualizeazaPreturileAsync(ProiectId);
+            _liniiOferta = (await OfertaService.ObtineLiniiAsync(ProiectId)).ToList();
+            _rezumatOferta = await OfertaService.ObtineRezumatAsync(ProiectId);
+            _stare = await ActualizareService.ObtineStareAsync(ProiectId);
+        }
+        finally
+        {
+            _seActualizeaza = false;
+        }
     }
 
     private List<LinieOfertaDto> LiniiCuPretModificat =>
@@ -2228,9 +2373,15 @@ else
     private async Task RecalculeazaMateriale()
     {
         _seRecalculeaza = true;
-        await CalculMaterialService.RecalculeazaAsync(ProiectId);
-        _calcule = (await CalculMaterialService.ObtineCalculeAsync(ProiectId)).ToList();
-        _seRecalculeaza = false;
+        try
+        {
+            await CalculMaterialService.RecalculeazaAsync(ProiectId);
+            await ReincarcaStareAsync();
+        }
+        finally
+        {
+            _seRecalculeaza = false;
+        }
     }
 
     private int TotalFoiEstimate => _calcule?.Sum(c => c.FoiEstimate) ?? 0;

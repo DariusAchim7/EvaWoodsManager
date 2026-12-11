@@ -30,6 +30,9 @@ public class ClientService : IClientService
             judet: request.Judet,
             status: request.Status);
 
+        if (!string.IsNullOrWhiteSpace(request.Nota))
+            client.AdaugaNota(request.Nota.Trim());
+
         await _clientRepository.AdaugaAsync(client, ct);
         await _unitOfWork.SalveazaAsync(ct);
 

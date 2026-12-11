@@ -19,6 +19,7 @@ public class PiesaConfiguration : IEntityTypeConfiguration<Piesa>
         builder.Property(p => p.GrosimeMm).HasColumnType("numeric(6,2)");
         builder.Property(p => p.DirectieFibra).HasConversion<string>().HasMaxLength(20);
         builder.Property(p => p.Observatii).HasMaxLength(500);
+        builder.Property(p => p.Rol).HasConversion<string>().HasMaxLength(20);
 
         builder.HasOne<Proiect>()
             .WithMany()

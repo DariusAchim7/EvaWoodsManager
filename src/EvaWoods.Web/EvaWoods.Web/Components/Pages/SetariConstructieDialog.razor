@@ -1,0 +1,155 @@
+@using EvaWoods.Application.Corpuri
+@inject ICorpService CorpService
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
+            Valorile de construcție folosite la generarea pieselor, pentru toate mobilele. După modificare, apasă „Regenerează tot" pe mobilă.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_grosimePal" Label="Grosime PAL (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_inaltimeBlat" Label="Grosime blat (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_latimeLegatura" Label="Lățime legătură sus (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_jocUsa" Label="Joc uși / fronturi (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_retragerePolita" Label="Retragere poliță (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_jocPolitaMobila" Label="Joc poliță mobilă (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_reducereSpate" Label="Reducere spate (mm)" Min="0m" /></MudItem>
+        </MudGrid>
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Balamale pe ușă</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Număr după înălțimea ușii: 2 până la primul prag, 3 până la al doilea și așa mai departe; peste ultimul prag, 6. La uși mai late decât pragul de lățime se adaugă una.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_prag2" Label="2 balamale până la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_prag3" Label="3 balamale până la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_prag4" Label="4 balamale până la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_prag5" Label="5 balamale până la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_latimeExtra" Label="+1 balama la lățime peste (mm)" Min="0m" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Bare și picioare</MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_baraBlat" Label="Bucată de blat (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_baraSoclu" Label="Bară de soclu (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="int" @bind-Value="_picioare" Label="Picioare per corp inferior" Min="0" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Sertare pe glisiere cu bile</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Glisiera = cea mai mare lungime ≤ adâncimea corpului − joc. Cutia: exterior = lățime interioară − deducere, laterale = glisieră + adaos, înălțime = front − reducere.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_jocAdancimeGlisiera" Label="Joc adâncime glisieră (mm, max 10)" Min="0m" Max="10m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_deducereGlisiera" Label="Deducere lățime cutie (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_adaosLateral" Label="Adaos lateral cutie (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_reducereCutie" Label="Reducere înălțime cutie (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_frontMic" Label="Front sertar mic (mm)" Min="0m" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Corpuri suspendate</MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="int" @bind-Value="_suporti" Label="Suporturi de suspendare per corp" Min="0" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_reducereHota" Label="Reducere corp de hotă (mm)" Min="0m" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Coloană de cuptor</MudText>
+        <MudGrid>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_golCuptor" Label="Gol cuptor între polițe (mm)" Min="0m" /></MudItem>
+            <MudItem xs="6"><MudNumericField T="decimal" @bind-Value="_latimeCuptor" Label="Lățime corp cuptor (mm)" Min="0m" /></MudItem>
+        </MudGrid>
+
+        @if (_eroare is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_eroare</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Anuleaza">Anulează</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza" Disabled="_seSalveaza">Salvează</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private decimal _grosimePal;
+    private decimal _inaltimeBlat;
+    private decimal _latimeLegatura;
+    private decimal _jocUsa;
+    private decimal _retragerePolita;
+    private decimal _jocPolitaMobila;
+    private decimal _reducereSpate;
+    private decimal _prag2;
+    private decimal _prag3;
+    private decimal _prag4;
+    private decimal _prag5;
+    private decimal _latimeExtra;
+    private decimal _baraBlat;
+    private decimal _baraSoclu;
+    private int _picioare;
+    private decimal _jocAdancimeGlisiera;
+    private decimal _deducereGlisiera;
+    private decimal _adaosLateral;
+    private decimal _reducereCutie;
+    private decimal _frontMic;
+    private int _suporti;
+    private decimal _reducereHota;
+    private decimal _golCuptor;
+    private decimal _latimeCuptor;
+    private string? _eroare;
+    private bool _seSalveaza;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await CorpService.ObtineSetariAsync();
+        _grosimePal = s.GrosimePalMm;
+        _inaltimeBlat = s.InaltimeBlatMm;
+        _latimeLegatura = s.LatimeLegaturaMm;
+        _jocUsa = s.JocUsaMm;
+        _retragerePolita = s.RetragerePolitaMm;
+        _jocPolitaMobila = s.JocPolitaMobilaMm;
+        _reducereSpate = s.ReducereSpateMm;
+        _prag2 = s.PragBalama2Mm;
+        _prag3 = s.PragBalama3Mm;
+        _prag4 = s.PragBalama4Mm;
+        _prag5 = s.PragBalama5Mm;
+        _latimeExtra = s.LatimeUsaBalamaExtraMm;
+        _baraBlat = s.BaraBlatMm;
+        _baraSoclu = s.BaraSocluMm;
+        _picioare = s.PicioarePerCorp;
+        _jocAdancimeGlisiera = s.JocAdancimeGlisieraMm;
+        _deducereGlisiera = s.DeducereGlisieraBileMm;
+        _adaosLateral = s.AdaosLateralCutieMm;
+        _reducereCutie = s.ReducereInaltimeCutieMm;
+        _frontMic = s.InaltimeFrontMicMm;
+        _suporti = s.SuportiSuspendarePerCorp;
+        _reducereHota = s.ReducereHotaMm;
+        _golCuptor = s.GolCuptorMm;
+        _latimeCuptor = s.LatimeCorpCuptorMm;
+    }
+
+    private async Task Salveaza()
+    {
+        _eroare = null;
+        _seSalveaza = true;
+
+        try
+        {
+            await CorpService.ActualizeazaSetariAsync(new SetariConstructieDto(
+                _grosimePal, _inaltimeBlat, _latimeLegatura, _jocUsa,
+                _retragerePolita, _jocPolitaMobila, _reducereSpate,
+                _prag2, _prag3, _prag4, _prag5, _latimeExtra, _baraBlat, _baraSoclu, _picioare,
+                _jocAdancimeGlisiera, _deducereGlisiera, _adaosLateral, _reducereCutie, _frontMic,
+                _suporti, _reducereHota, _golCuptor, _latimeCuptor));
+
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ArgumentException ex)
+        {
+            _eroare = ex.Message;
+            _seSalveaza = false;
+        }
+    }
+
+    private void Anuleaza() => MudDialog.Cancel();
+}

@@ -20,8 +20,15 @@ public record ProdusDto(
     decimal? LungimeFoaieMm,
     decimal? LatimeFoaieMm,
     decimal? GrosimeMm,
-    bool PermiteRotire,
     bool AreFibra,
     decimal? KerfMm,
     Guid? ServiciuAsociatId,
-    string? ServiciuAsociatNume);
+    string? ServiciuAsociatNume,
+    TipComponenta? TipComponenta = null,
+    decimal? SpecificatieMm = null,
+    string? Familie = null,
+    string? FinisajMdf = null,
+    TehnicaMdf? TehnicaMdf = null,
+    string? ModelMdf = null,
+    Guid? CategorieCatalogId = null,
+    string? Culoare = null);

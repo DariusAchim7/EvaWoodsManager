@@ -26,6 +26,14 @@ public class PiesaRepository : IPiesaRepository
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Piesa>> ObtineDupaCorpAsync(Guid corpId, CancellationToken ct = default)
+    {
+        return await _context.Piese
+            .Where(p => p.CorpId == corpId)
+            .OrderBy(p => p.DataCreare)
+            .ToListAsync(ct);
+    }
+
     public async Task<Piesa?> ObtineDupaIdAsync(Guid id, CancellationToken ct = default)
     {
         return await _context.Piese.FirstOrDefaultAsync(p => p.Id == id, ct);

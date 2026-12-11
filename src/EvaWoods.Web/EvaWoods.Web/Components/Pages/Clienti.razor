@@ -231,6 +231,10 @@
 </div>
 
 @code {
+    private static readonly DialogOptions OptiuniDialogProiect = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private static readonly DialogOptions OptiuniDialogClient = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
     private List<ClientDto>? _clienti;
     private bool _seIncarca = true;
 
@@ -270,7 +274,7 @@
 
     private async Task DeschideDialogAdaugaClient()
     {
-        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Adaugă client");
+        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Adaugă client", new DialogParameters(), OptiuniDialogClient);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })
@@ -306,7 +310,7 @@
             ["ClientIdImplicit"] = _clientSelectat.Id
         };
 
-        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect", parametri);
+        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect", parametri, OptiuniDialogProiect);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })
@@ -331,7 +335,7 @@
             ["ClientDeEditat"] = _clientSelectat
         };
 
-        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Editează client", parametri);
+        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Editează client", parametri, OptiuniDialogClient);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })

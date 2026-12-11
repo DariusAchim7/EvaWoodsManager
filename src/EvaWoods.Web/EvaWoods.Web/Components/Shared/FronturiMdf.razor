@@ -1,0 +1,163 @@
+﻿@using System.Globalization
+@using System.Text
+@using EvaWoods.Application.Corpuri
+@using EvaWoods.Application.Piese
+@using EvaWoods.Application.Produse
+@using EvaWoods.Domain.Produse
+@inject IProdusService ProdusService
+@inject IJSRuntime JS
+
+@if (_grupuri.Count > 0)
+{
+    <MudPaper Class="pa-4 mt-4" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default); border-radius: 12px;">
+        <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+            <div>
+                <MudText Typo="Typo.h6">Fronturi MDF</MudText>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    Lista pentru furnizor. Se comandă la m² exacți, fără debitare în atelier și fără cant.
+                </MudText>
+            </div>
+            <MudSpacer />
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Outlined.Download" OnClick="DescarcaCsv">
+                Descarcă pentru furnizor
+            </MudButton>
+        </MudStack>
+
+        @foreach (var grup in _grupuri)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mt-3 font-weight-medium">@grup.Material.Nume</MudText>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                @Detalii(grup.Material)
+            </MudText>
+
+            <MudSimpleTable Dense="true" Hover="true" Class="mt-1">
+                <thead>
+                    <tr>
+                        <th>Corp</th>
+                        <th>Piesă</th>
+                        <th style="text-align: right;">Înălțime</th>
+                        <th style="text-align: right;">Lățime</th>
+                        <th style="text-align: right;">Buc</th>
+                        <th style="text-align: right;">m²</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in grup.Randuri)
+                    {
+                        <tr>
+                            <td>@(r.Corp ?? "—")</td>
+                            <td>@(r.Piesa ?? "—")</td>
+                            <td style="text-align: right;">@r.Lungime.ToString("0.#", Ro)</td>
+                            <td style="text-align: right;">@r.Latime.ToString("0.#", Ro)</td>
+                            <td style="text-align: right;">@r.Bucati</td>
+                            <td style="text-align: right;">@r.M2.ToString("0.000", Ro)</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+
+            <MudText Typo="Typo.body2" Class="mt-1" Align="Align.Right">
+                Total: <b>@grup.TotalM2.ToString("0.00", Ro) m²</b>
+                × @Pret(grup.Material).ToString("0.00", Ro) lei/m²
+                = <b>@((grup.TotalM2 * Pret(grup.Material)).ToString("0.00", Ro)) lei</b>
+            </MudText>
+        }
+
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-3">
+            În ofertă, fiecare material apare o dată, cu m² totali × prețul pe m² din Produse.
+        </MudText>
+    </MudPaper>
+}
+
+@code {
+    /// <summary>Piesele proiectului, din pagina părinte; lista se recalculează când se schimbă.</summary>
+    [Parameter] public IReadOnlyList<PiesaDto>? Piese { get; set; }
+    [Parameter] public Guid ProiectId { get; set; }
+
+    private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
+
+    private record Rand(string? Corp, string? Piesa, decimal Lungime, decimal Latime, int Bucati, decimal M2);
+    private record Grup(ProdusDto Material, List<Rand> Randuri)
+    {
+        public decimal TotalM2 => Randuri.Sum(r => r.M2);
+    }
+
+    private List<Grup> _grupuri = new();
+    private IReadOnlyList<PiesaDto>? _pieseCalculate;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Piese is null || ReferenceEquals(Piese, _pieseCalculate)) return;
+        _pieseCalculate = Piese;
+
+        var produse = (await ProdusService.ObtineToateProduseleAsync())
+            .Where(p => p.Categorie == CategorieProdus.Materiale && p.UM == UnitateMasura.MetruPatrat)
+            .ToDictionary(p => p.Id);
+
+        var pieseMdf = Piese.Where(p => p.MaterialProdusId.HasValue && produse.ContainsKey(p.MaterialProdusId.Value)).ToList();
+        if (pieseMdf.Count == 0)
+        {
+            _grupuri = new();
+            return;
+        }
+
+        // Culoarea, finisajul și modelul sunt pe produs, deci un grup = un produs Front MDF.
+        _grupuri = pieseMdf
+            .GroupBy(p => p.MaterialProdusId!.Value)
+            .Select(g => new Grup(
+                produse[g.Key],
+                g.OrderBy(p => p.CorpNume).ThenByDescending(p => p.LungimeMm).ThenByDescending(p => p.LatimeMm)
+                    .Select(p => new Rand(p.CorpNume, p.Nume, p.LungimeMm, p.LatimeMm, p.Cantitate, p.SuprafataM2))
+                    .ToList()))
+            .OrderBy(g => g.Material.Nume)
+            .ToList();
+    }
+
+    /// <summary>Prețul folosit în ofertă: prețul de calcul, altfel cel de achiziție.</summary>
+    private static decimal Pret(ProdusDto p) => p.PretCalcul ?? p.PretAchizitie;
+
+    private static string Detalii(ProdusDto p)
+    {
+        var parti = new List<string>();
+        if (p.TehnicaMdf.HasValue) parti.Add(p.TehnicaMdf == TehnicaMdf.Vopsit ? "Vopsit" : "Infoliat");
+        if (!string.IsNullOrWhiteSpace(p.Culoare)) parti.Add(p.Culoare);
+        if (!string.IsNullOrWhiteSpace(p.FinisajMdf)) parti.Add(p.FinisajMdf.ToLowerInvariant());
+        if (!string.IsNullOrWhiteSpace(p.ModelMdf)) parti.Add($"model {p.ModelMdf}");
+        if (p.GrosimeMm is > 0) parti.Add($"{p.GrosimeMm:0.#} mm");
+        return parti.Count > 0 ? string.Join(", ", parti) : "fără detalii de finisaj";
+    }
+
+    private static string Csv(string? valoare)
+    {
+        var v = valoare ?? "";
+        return v.Contains(';') || v.Contains('"') ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
+    }
+
+    private async Task DescarcaCsv()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Material;Vopsit/infoliat;Finisaj;Model;Grosime (mm);Culoare;Corp;Piesă;Înălțime (mm);Lățime (mm);Buc;m²");
+
+        foreach (var g in _grupuri)
+        {
+            var m = g.Material;
+            var tehnica = m.TehnicaMdf switch { TehnicaMdf.Vopsit => "Vopsit", TehnicaMdf.Infoliat => "Infoliat", _ => "" };
+            var finisaj = Csv(m.FinisajMdf);
+
+            foreach (var r in g.Randuri)
+            {
+                sb.AppendLine(string.Join(";",
+                    Csv(m.Nume), tehnica, finisaj, Csv(m.ModelMdf), m.GrosimeMm?.ToString("0.#", Ro) ?? "",
+                    Csv(m.Culoare), Csv(r.Corp), Csv(r.Piesa),
+                    r.Lungime.ToString("0.#", Ro), r.Latime.ToString("0.#", Ro), r.Bucati, r.M2.ToString("0.000", Ro)));
+            }
+
+            sb.AppendLine(string.Join(";", Csv(m.Nume), "", "", "", "", Csv(m.Culoare), "", "Total", "", "", g.Randuri.Sum(r => r.Bucati), g.TotalM2.ToString("0.00", Ro)));
+        }
+
+        var modul = await JS.InvokeAsync<IJSObjectReference>("import", "./js/descarca.js");
+        await modul.InvokeVoidAsync("descarcaText", $"fronturi-mdf-{DateTime.Now:yyyy-MM-dd}.csv", sb.ToString(), "text/csv;charset=utf-8");
+        await modul.DisposeAsync();
+    }
+}

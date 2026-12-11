@@ -1,0 +1,612 @@
+@using EvaWoods.Application.Corpuri
+@using EvaWoods.Domain.Piese
+@using EvaWoods.Application.Produse
+@using EvaWoods.Domain.Produse
+@inject ICorpService CorpService
+@inject IProdusService ProdusService
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Mobilă: @Mobila.Nume · @DescriereTip()
+        </MudText>
+
+        <MudToggleGroup T="TipCorp" Value="_tip" ValueChanged="SchimbaTip" Color="Color.Primary" Size="Size.Small"
+                        Outlined="true" Delimiters="true" Class="mb-2" Disabled="@(CorpDeEditat is not null)">
+            <MudToggleItem T="TipCorp" Value="TipCorp.Inferior" Text="Cu uși" />
+            <MudToggleItem T="TipCorp" Value="TipCorp.Sertare" Text="Cu sertare" />
+            <MudToggleItem T="TipCorp" Value="TipCorp.Suspendat" Text="Suspendat" />
+            <MudToggleItem T="TipCorp" Value="TipCorp.Coloana" Text="Coloană" />
+            <MudToggleItem T="TipCorp" Value="TipCorp.MasinaVase" Text="Mașină vase" />
+        </MudToggleGroup>
+
+        <MudGrid>
+            <MudItem xs="12" sm="7">
+                <MudTextField T="string" @bind-Value="_nume" Label="Nume (opțional)" Placeholder="@NumeImplicit()" />
+            </MudItem>
+            <MudItem xs="12" sm="5">
+                <MudSelect T="int?" @bind-Value="_perete" Label="Perete" Clearable="true">
+                    @foreach (var n in AsezarePereti.Pereti)
+                    {
+                        <MudSelectItem T="int?" Value="n">@AsezarePereti.NumePerete(n)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudGrid Class="mt-1">
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_latime" @bind-Value:after="Previzualizeaza"
+                                 Label="Lățime (mm)" Min="0m" HideSpinButtons="true"
+                                 Disabled="@(_tip == TipCorp.Coloana && _esteCuptor)" />
+            </MudItem>
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_inaltime" @bind-Value:after="Previzualizeaza"
+                                 Label="@(_tip == TipCorp.Suspendat ? "Înălțime corp (mm)" : "Înălțime finală (mm)")"
+                                 HelperText="@(_tip == TipCorp.Suspendat ? (_esteHota ? $"hotă: {((_inaltime ?? 0) - _reducereHota):0.#} mm reală" : "") : _tip == TipCorp.Coloana ? "cu soclu, fără blat" : "cu soclu și blat")"
+                                 Min="0m" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_adancime" @bind-Value:after="Previzualizeaza"
+                                 Label="Adâncime (mm)" Min="0m" HideSpinButtons="true" />
+            </MudItem>
+            @if (_tip == TipCorp.Sertare)
+            {
+                <MudItem xs="4">
+                    <MudNumericField T="int?" @bind-Value="_nrSertare" @bind-Value:after="Previzualizeaza"
+                                     Label="Sertare" Min="1" Max="6" />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudNumericField T="int?" @bind-Value="_nrSertareMici" @bind-Value:after="Previzualizeaza"
+                                     Label="Din care mici (sus)" Min="0" Max="@(_nrSertare ?? 1)" />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudNumericField T="decimal?" @bind-Value="_inaltimeFrontMic" @bind-Value:after="Previzualizeaza"
+                                     Label="Front mic (mm)" Min="0m" HideSpinButtons="true"
+                                     Disabled="@((_nrSertareMici ?? 0) == 0)" />
+                </MudItem>
+            }
+            else if (_tip != TipCorp.MasinaVase)
+            {
+                <MudItem xs="4">
+                    <MudNumericField T="int?" @bind-Value="_nrUsi" @bind-Value:after="Previzualizeaza"
+                                     Label="@(_tip == TipCorp.Coloana ? "Uși pe rând" : "Uși")" Min="0" Max="6" />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudNumericField T="int?" @bind-Value="_nrPolitiFixe" @bind-Value:after="Previzualizeaza"
+                                     Label="Polițe fixe" Min="0" Max="10" />
+                </MudItem>
+                <MudItem xs="4">
+                    <MudNumericField T="int?" @bind-Value="_nrPolitiMobile" @bind-Value:after="Previzualizeaza"
+                                     Label="Polițe mobile" Min="0" Max="10" />
+                </MudItem>
+            }
+        </MudGrid>
+
+        @if (_tip == TipCorp.Coloana)
+        {
+            <MudCheckBox T="bool" Value="_esteCuptor" ValueChanged="SchimbaCuptor" Color="Color.Primary" Dense="true" Class="mt-1"
+                         Label="@($"Corp cuptor (lățime {_latimeCuptor:0.#} mm, gol {_golCuptor:0.#} mm între polițe)")" />
+        }
+
+        @if (_tip == TipCorp.Coloana && _esteCuptor)
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="6">
+                    <MudNumericField T="decimal?" @bind-Value="_inaltimeUsaJos" @bind-Value:after="Previzualizeaza"
+                                     Label="Zonă sub cuptor (mm)" HelperText="înălțimea ușii, sau a tuturor fronturilor de sertar"
+                                     Min="0m" HideSpinButtons="true" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudNumericField T="int?" @bind-Value="_nrSertareCuptor" @bind-Value:after="Previzualizeaza"
+                                     Label="Sertare sub cuptor" HelperText="0 = ușă" Min="0" Max="4" />
+                </MudItem>
+            </MudGrid>
+        }
+        else if (_tip == TipCorp.Coloana && (_nrUsi ?? 0) > 0)
+        {
+            <MudNumericField T="decimal?" @bind-Value="_inaltimeUsaJos" @bind-Value:after="Previzualizeaza"
+                             Label="Ușă jos (mm)" HelperText="ușa de sus ia restul; gol = o singură ușă pe toată înălțimea"
+                             Min="0m" HideSpinButtons="true" Clearable="true" Class="mt-1" />
+        }
+
+        @if (_tip == TipCorp.Suspendat)
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="6">
+                    <MudNumericField T="decimal?" Value="_inaltimeMontare" ValueChanged="SchimbaMontare"
+                                     Label="Montare (mm)" HelperText="de la pardoseală la baza corpului" Min="0m" HideSpinButtons="true" Clearable="true" />
+                </MudItem>
+                <MudItem xs="6">
+                    <MudNumericField T="decimal?" Value="InaltimeMaxima" ValueChanged="SchimbaMaxim"
+                                     Label="Înălțime maximă (mm)" HelperText="sus, de la pardoseală" Min="0m" HideSpinButtons="true" />
+                </MudItem>
+            </MudGrid>
+            <MudCheckBox T="bool" Value="_esteHota" ValueChanged="SchimbaHota" Color="Color.Primary" Dense="true" Class="mt-1"
+                         Label="@($"Corp de hotă (lateralele cu {_reducereHota:0.#} mm mai scurte, aliniat sus)")" />
+        }
+
+        @if (_tip == TipCorp.Sertare)
+        {
+            <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" Class="mt-2">
+                @foreach (var varianta in _varianteSertare)
+                {
+                    var v = varianta;
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                             OnClick="@(() => AplicaVarianta(v.Total, v.Mici))">@v.Eticheta</MudChip>
+                }
+            </MudStack>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+                Sertarele mici stau sus și au frontul fix; cele mari împart egal restul înălțimii.
+            </MudText>
+        }
+
+        @if (_tip == TipCorp.Sertare || (_nrUsi ?? 0) > 0)
+        {
+            <MudSelect T="TipUsa?" @bind-Value="_tipUsa" @bind-Value:after="Previzualizeaza"
+                       Label="@($"{(_tip == TipCorp.Sertare ? "Tip front" : "Tip ușă")} (implicit: {NumeTipUsa(Mobila.TipUsaImplicit)})")" Clearable="true" Class="mt-1">
+                <MudSelectItem T="TipUsa?" Value="@((TipUsa?)TipUsa.Aplicata)">Aplicată</MudSelectItem>
+                <MudSelectItem T="TipUsa?" Value="@((TipUsa?)TipUsa.SemiAplicata)">Semi-aplicată</MudSelectItem>
+            </MudSelect>
+        }
+
+        @if (_tip != TipCorp.MasinaVase)
+        {
+            <MudGrid Class="mt-1">
+                <MudItem xs="12">
+                    <MudSelect T="Guid?" @bind-Value="_materialFata" @bind-Value:after="Previzualizeaza"
+                               Label="Material față pe acest corp" HelperText="@($"gol = ca la mobilă ({NumeMaterialMobila()})")" Clearable="true">
+                        @foreach (var m in _materiale)
+                        {
+                            <MudSelectItem T="Guid?" Value="m.Id">@m.Nume@(m.UM == UnitateMasura.MetruPatrat ? " (m²)" : "")</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+            </MudGrid>
+        }
+
+        @if (_previzualizare is not null)
+        {
+            <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Piese generate</MudText>
+
+            if (_previzualizare.Erori.Count > 0)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true">
+                    @foreach (var eroare in _previzualizare.Erori)
+                    {
+                        <div>@eroare</div>
+                    }
+                </MudAlert>
+            }
+            else
+            {
+                if (_previzualizare.LungimeGlisieraMm is > 0)
+                {
+                    <MudText Typo="Typo.caption" Class="d-block mb-1">
+                        @($"Glisiere cu bile {_previzualizare.LungimeGlisieraMm:0.#} mm · {_previzualizare.NrFronturi} perechi")
+                    </MudText>
+                }
+                <MudSimpleTable Dense="true" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default);">
+                    <thead>
+                        <tr>
+                            <th>Piesă</th>
+                            <th>Dimensiuni (mm)</th>
+                            <th>Buc</th>
+                            <th>Cant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var piesa in _previzualizare.Piese)
+                        {
+                            <tr>
+                                <td>@piesa.Nume</td>
+                                <td>@($"{piesa.LungimeMm:0.#} × {piesa.LatimeMm:0.#}")</td>
+                                <td>@piesa.Cantitate</td>
+                                <td>@(piesa.CantLungi + piesa.CantScurte > 0 ? $"{piesa.CantLungi}L + {piesa.CantScurte}S" : "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+
+                foreach (var avertisment in _previzualizare.Avertismente)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">@avertisment</MudText>
+                }
+            }
+        }
+
+        @if (_erori.Count > 0)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">
+                @foreach (var eroare in _erori)
+                {
+                    <div>@eroare</div>
+                }
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Anuleaza">Anulează</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza" Disabled="_seSalveaza">
+            @(CorpDeEditat is null ? "Adaugă corp" : "Salvează")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Guid ProiectId { get; set; }
+    [Parameter] public MobilaDto Mobila { get; set; } = default!;
+    [Parameter] public CorpDto? CorpDeEditat { get; set; }
+    [Parameter] public decimal? LatimeInitiala { get; set; }
+    [Parameter] public int? NrUsiInitial { get; set; }
+    [Parameter] public decimal? InaltimeImplicita { get; set; }
+    [Parameter] public decimal? AdancimeImplicita { get; set; }
+    [Parameter] public TipCorp TipInitial { get; set; } = TipCorp.Inferior;
+    [Parameter] public int? NrSertareInitial { get; set; }
+    [Parameter] public int? NrSertareMiciInitial { get; set; }
+    [Parameter] public decimal? InaltimeSuspendatImplicita { get; set; }
+    [Parameter] public decimal? AdancimeSuspendatImplicita { get; set; }
+    [Parameter] public decimal? MontareImplicita { get; set; }
+    [Parameter] public bool HotaInitial { get; set; }
+    [Parameter] public decimal? InaltimeColoanaImplicita { get; set; }
+    [Parameter] public decimal? UsaJosImplicita { get; set; }
+    [Parameter] public decimal? AdancimeColoanaImplicita { get; set; }
+    [Parameter] public bool CuptorInitial { get; set; }
+    [Parameter] public int? PereteImplicit { get; set; }
+
+    private int? _perete;
+    private Guid? _materialFata;
+    private List<ProdusDto> _materiale = new();
+
+    private string NumeMaterialMobila()
+    {
+        var id = Mobila.MaterialFataId ?? Mobila.MaterialCorpId;
+        return _materiale.FirstOrDefault(m => m.Id == id)?.Nume ?? "nealeasă";
+    }
+
+    private string DescriereTip() => _tip switch
+    {
+        TipCorp.Suspendat => "Corp suspendat (inferioara și superioara între laterale)",
+        TipCorp.MasinaVase => "Loc pentru mașina de spălat vase: doar superioara (lățime × adâncime)",
+        TipCorp.Coloana => "Coloană (pe soclu, fără blat)",
+        _ => "Corp inferior (baza sub laterale)"
+    };
+
+    private bool _esteHota;
+    private decimal? _inaltimeUsaJos;
+    private bool _esteCuptor;
+    private int? _nrSertareCuptor = 0;
+    private decimal _golCuptor = 590m;
+    private decimal _latimeCuptor = 600m;
+    private decimal? _inaltimeMontare;
+    private decimal _reducereHota = 45m;
+
+    /// <summary>Sus, de la pardoseală: montare + înălțimea corpului (hota e aliniată sus cu celelalte).</summary>
+    private decimal? InaltimeMaxima => _inaltimeMontare + _inaltime;
+
+    private record VariantaSertare(string Eticheta, int Total, int Mici);
+
+    private readonly VariantaSertare[] _varianteSertare =
+    {
+        new("2 egale", 2, 0),
+        new("3 egale", 3, 0),
+        new("4 egale", 4, 0),
+        new("1 mic + 2 mari", 3, 1),
+        new("2 mici + 2 mari", 4, 2)
+    };
+
+    private TipCorp _tip = TipCorp.Inferior;
+    private int? _nrSertare = 3;
+    private int? _nrSertareMici = 0;
+    private decimal? _inaltimeFrontMic;
+    private decimal _frontMicSetari;
+
+    private string _nume = string.Empty;
+    private decimal? _latime;
+    private decimal? _inaltime;
+    private decimal? _adancime;
+    private int? _nrUsi = 0;
+    private int? _nrPolitiFixe = 0;
+    private int? _nrPolitiMobile = 0;
+    private TipUsa? _tipUsa;
+
+    private RezultatGenerare? _previzualizare;
+    private List<string> _erori = new();
+    private bool _seSalveaza;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CorpDeEditat is not null)
+        {
+            _nume = CorpDeEditat.Nume;
+            _latime = CorpDeEditat.LatimeMm;
+            _inaltime = CorpDeEditat.InaltimeMm;
+            _adancime = CorpDeEditat.AdancimeMm;
+            _nrUsi = CorpDeEditat.NrUsi;
+            _nrPolitiFixe = CorpDeEditat.NrPolitiFixe;
+            _nrPolitiMobile = CorpDeEditat.NrPolitiMobile;
+            _tipUsa = CorpDeEditat.TipUsa;
+            _tip = CorpDeEditat.Tip ?? TipCorp.Inferior;
+            _perete = CorpDeEditat.Perete;
+            _materialFata = CorpDeEditat.MaterialFataId;
+            _esteHota = CorpDeEditat.EsteHota;
+            _inaltimeMontare = CorpDeEditat.InaltimeMontareMm;
+            _inaltimeUsaJos = CorpDeEditat.InaltimeUsaJosMm;
+            _esteCuptor = CorpDeEditat.EsteCuptor;
+            if (_esteCuptor) _nrSertareCuptor = CorpDeEditat.NrSertare;
+            if (_tip == TipCorp.Sertare)
+            {
+                _nrSertare = CorpDeEditat.NrSertare;
+                _nrSertareMici = CorpDeEditat.NrSertareMici;
+                _inaltimeFrontMic = CorpDeEditat.InaltimeFrontMicMm;
+            }
+        }
+        else
+        {
+            _tip = TipInitial;
+            _perete = PereteImplicit;
+            if (_tip == TipCorp.MasinaVase) _nrUsi = 0;
+            _latime = LatimeInitiala ?? 600m;
+            _inaltime = InaltimeImplicita ?? 898m;
+            _adancime = AdancimeImplicita ?? 500m;
+            _esteHota = HotaInitial;
+            if (_tip == TipCorp.Suspendat) AplicaImpliciteSuspendat();
+            if (_tip == TipCorp.Coloana) AplicaImpliciteColoana();
+            _nrUsi = _tip == TipCorp.Sertare ? 0 : NrUsiInitial ?? 1;
+            _nrSertare = NrSertareInitial ?? 3;
+            _nrSertareMici = NrSertareMiciInitial ?? 0;
+        }
+
+        // Frontul mic pornește de la valoarea din setări; se poate schimba pe corp.
+        _materiale = (await ProdusService.ObtineToateProduseleAsync())
+            .Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Materiale)
+            .OrderBy(p => p.Nume)
+            .ToList();
+
+        var setari = await CorpService.ObtineSetariAsync();
+        _frontMicSetari = setari.InaltimeFrontMicMm;
+        _reducereHota = setari.ReducereHotaMm;
+        _golCuptor = setari.GolCuptorMm;
+        _latimeCuptor = setari.LatimeCorpCuptorMm;
+        if (CorpDeEditat is null && _tip == TipCorp.Coloana && CuptorInitial)
+        {
+            _esteCuptor = true;
+            _latime = _latimeCuptor;
+        }
+        _inaltimeFrontMic ??= _frontMicSetari;
+
+        await Previzualizeaza();
+    }
+
+    private static string NumeTipUsa(TipUsa tip) => tip switch
+    {
+        TipUsa.Aplicata => "aplicată",
+        TipUsa.SemiAplicata => "semi-aplicată",
+        TipUsa.Incastrata => "încastrată",
+        _ => tip.ToString()
+    };
+
+    private void AplicaImpliciteSuspendat()
+    {
+        _inaltime = InaltimeSuspendatImplicita ?? 720m;
+        _adancime = AdancimeSuspendatImplicita ?? 320m;
+        _inaltimeMontare = MontareImplicita;
+    }
+
+    private async Task SchimbaCuptor(bool valoare)
+    {
+        _esteCuptor = valoare;
+        if (valoare) _latime = _latimeCuptor;
+        await Previzualizeaza();
+    }
+
+    private void AplicaImpliciteColoana()
+    {
+        _inaltime = InaltimeColoanaImplicita ?? 2100m;
+        _adancime = AdancimeColoanaImplicita ?? AdancimeImplicita ?? 560m;
+        _inaltimeUsaJos = UsaJosImplicita;
+    }
+
+    private async Task SchimbaMontare(decimal? valoare)
+    {
+        _inaltimeMontare = valoare;
+        await Previzualizeaza();
+    }
+
+    /// <summary>Din montare și maxim rezultă înălțimea; fără montare, din maxim și înălțime rezultă montarea.</summary>
+    private async Task SchimbaMaxim(decimal? maxim)
+    {
+        if (maxim is not > 0) return;
+
+        if (_inaltimeMontare.HasValue)
+            _inaltime = maxim - _inaltimeMontare;
+        else if (_inaltime is > 0)
+            _inaltimeMontare = maxim - _inaltime;
+
+        await Previzualizeaza();
+    }
+
+    private async Task SchimbaHota(bool valoare)
+    {
+        _esteHota = valoare;
+        await Previzualizeaza();
+    }
+
+    private async Task SchimbaTip(TipCorp tip)
+    {
+        var anterior = _tip;
+        _tip = tip;
+
+        // La un corp nou, dimensiunile implicite diferă între corpurile de jos, suspendate și coloane.
+        if (CorpDeEditat is null && anterior != tip)
+        {
+            if (tip == TipCorp.Suspendat)
+            {
+                AplicaImpliciteSuspendat();
+            }
+            else if (tip == TipCorp.Coloana)
+            {
+                AplicaImpliciteColoana();
+            }
+            else if (tip == TipCorp.MasinaVase)
+            {
+                _latime = 600m;
+                _inaltime = InaltimeImplicita ?? 898m;
+                _adancime = AdancimeImplicita ?? 500m;
+            }
+            else if (anterior is TipCorp.Suspendat or TipCorp.Coloana)
+            {
+                _inaltime = InaltimeImplicita ?? 898m;
+                _adancime = AdancimeImplicita ?? 500m;
+            }
+        }
+
+        if (tip is TipCorp.Sertare or TipCorp.MasinaVase)
+        {
+            _nrUsi = 0;
+            _nrPolitiFixe = 0;
+            _nrPolitiMobile = 0;
+        }
+        else if ((_nrUsi ?? 0) == 0)
+        {
+            _nrUsi = 1;
+        }
+
+        await Previzualizeaza();
+    }
+
+    private async Task AplicaVarianta(int total, int mici)
+    {
+        _nrSertare = total;
+        _nrSertareMici = mici;
+        await Previzualizeaza();
+    }
+
+    private string NumeImplicit()
+    {
+        if (_tip == TipCorp.Sertare)
+        {
+            var n = _nrSertare ?? 0;
+            var mici = _nrSertareMici ?? 0;
+            var detalii = mici > 0 ? $" ({mici} mic{(mici == 1 ? "" : "i")})" : "";
+            return $"Sertare {_latime:0.#} · {n} sertar{(n == 1 ? "" : "e")}{detalii}";
+        }
+
+        var usi = _nrUsi ?? 0;
+        var text = _tip switch
+        {
+            TipCorp.Suspendat => $"{(_esteHota ? "Hotă" : "Suspendat")} {_latime:0.#}",
+            TipCorp.Coloana => _esteCuptor ? $"Cuptor {_latime:0.#}" : $"Coloană {_latime:0.#}",
+            TipCorp.MasinaVase => $"Mașină vase {_latime:0.#}",
+            _ => $"Inferior {_latime:0.#}"
+        };
+        if (_tip == TipCorp.Suspendat && usi == 0) return text + " · deschis";
+        if (usi > 0) text += usi == 1 ? " · 1 ușă" : $" · {usi} uși";
+        return text;
+    }
+
+    private SalveazaCorpRequest? ConstruiesteCerere()
+    {
+        if (_latime is not > 0 || _inaltime is not > 0 || _adancime is not > 0) return null;
+
+        var sertare = _tip == TipCorp.Sertare;
+        if (sertare && (_nrSertare is not > 0)) return null;
+        var cuptor = _tip == TipCorp.Coloana && _esteCuptor;
+        var vase = _tip == TipCorp.MasinaVase;
+
+        return new SalveazaCorpRequest(
+            Id: CorpDeEditat?.Id,
+            ProiectId: ProiectId,
+            MobilaId: Mobila.Id,
+            Nume: string.IsNullOrWhiteSpace(_nume) ? NumeImplicit() : _nume.Trim(),
+            Tip: _tip,
+            LatimeMm: _latime.Value,
+            InaltimeMm: _inaltime.Value,
+            AdancimeMm: _adancime.Value,
+            NrUsi: sertare || vase ? 0 : _nrUsi ?? 0,
+            NrPolitiFixe: sertare || vase ? 0 : _nrPolitiFixe ?? 0,
+            NrPolitiMobile: sertare || vase ? 0 : _nrPolitiMobile ?? 0,
+            TipUsa: sertare || (!vase && (_nrUsi ?? 0) > 0) ? _tipUsa : null,
+            NrSertare: sertare ? _nrSertare ?? 0 : cuptor ? _nrSertareCuptor ?? 0 : 0,
+            NrSertareMici: sertare ? Math.Min(_nrSertareMici ?? 0, _nrSertare ?? 0) : 0,
+            // Valoarea din setări nu se copiază pe corp, ca o schimbare în setări să se aplice la regenerare.
+            InaltimeFrontMicMm: sertare && (_nrSertareMici ?? 0) > 0 && _inaltimeFrontMic != _frontMicSetari ? _inaltimeFrontMic : null,
+            EsteHota: _tip == TipCorp.Suspendat && _esteHota,
+            InaltimeMontareMm: _tip == TipCorp.Suspendat ? _inaltimeMontare : null,
+            InaltimeUsaJosMm: cuptor || (_tip == TipCorp.Coloana && (_nrUsi ?? 0) > 0) ? _inaltimeUsaJos : null,
+            EsteCuptor: cuptor,
+            Perete: _perete,
+            MaterialFataId: vase ? null : _materialFata);
+    }
+
+    // DbContext-ul nu suportă operații simultane: cât timp rulează o previzualizare,
+    // schimbările noi doar cer reluarea calculului după ce se termină.
+    private bool _seCalculeaza;
+    private bool _reiaCalculul;
+
+    private async Task Previzualizeaza()
+    {
+        if (_seCalculeaza)
+        {
+            _reiaCalculul = true;
+            return;
+        }
+
+        _seCalculeaza = true;
+        try
+        {
+            do
+            {
+                _reiaCalculul = false;
+                var cerere = ConstruiesteCerere();
+                _previzualizare = cerere is null ? null : await CorpService.PrevizualizeazaAsync(cerere);
+            }
+            while (_reiaCalculul);
+        }
+        finally
+        {
+            _seCalculeaza = false;
+        }
+    }
+
+    private async Task Salveaza()
+    {
+        _erori = new List<string>();
+
+        var cerere = ConstruiesteCerere();
+        if (cerere is null)
+        {
+            _erori.Add("Completează lățimea, înălțimea și adâncimea.");
+            return;
+        }
+
+        _seSalveaza = true;
+
+        // Așteptăm să se termine o eventuală previzualizare în curs (același DbContext).
+        while (_seCalculeaza)
+        {
+            await Task.Delay(50);
+        }
+
+        try
+        {
+            var rezultat = await CorpService.SalveazaCorpAsync(cerere);
+            if (!rezultat.Succes)
+            {
+                _erori = rezultat.Erori.ToList();
+                _seSalveaza = false;
+                return;
+            }
+
+            MudDialog.Close(DialogResult.Ok(rezultat));
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            _erori.Add(ex.Message);
+            _seSalveaza = false;
+        }
+    }
+
+    private void Anuleaza() => MudDialog.Cancel();
+}

@@ -1,0 +1,93 @@
+@using EvaWoods.Application.Produse
+@using EvaWoods.Domain.Produse
+@inject IProdusService ProdusService
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_nume" Label="Nume categorie" Placeholder="ex.: Soclu, Plintă de apă, Picioare" AutoFocus="true" />
+
+        @if (CategorieDeEditat is null)
+        {
+            <MudSelect T="FormularProdus" @bind-Value="_formular" Label="Se completează ca" Class="mt-3">
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.Simplu">Produs simplu (nume, UM, preț)</MudSelectItem>
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.Feronerie">Feronerie (cu variante pe lungime)</MudSelectItem>
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.Placa">Placă (foaie, ca PAL / MDF)</MudSelectItem>
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.FrontMdf">Front MDF (m²)</MudSelectItem>
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.Cant">Cant (ml)</MudSelectItem>
+                <MudSelectItem T="FormularProdus" Value="FormularProdus.Serviciu">Serviciu</MudSelectItem>
+            </MudSelect>
+        }
+
+        @if (_formular == FormularProdus.Placa)
+        {
+            <MudSelect T="Guid?" @bind-Value="_serviciuId" Label="Serviciu de debitare" Clearable="true" Class="mt-3"
+                       HelperText="Se adaugă automat în calcul pentru fiecare foaie din această categorie.">
+                @foreach (var s in _servicii)
+                {
+                    <MudSelectItem T="Guid?" Value="s.Id">@s.Nume</MudSelectItem>
+                }
+            </MudSelect>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_eroare))
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_eroare</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Anulează</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza">Salvează</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public CategorieCatalogDto? CategorieDeEditat { get; set; }
+
+    private string? _nume;
+    private FormularProdus _formular = FormularProdus.Simplu;
+    private Guid? _serviciuId;
+    private string? _eroare;
+    private List<ProdusDto> _servicii = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _servicii = (await ProdusService.ObtineToateProduseleAsync())
+            .Where(p => p.Categorie == CategorieProdus.Servicii && p.EsteActiv)
+            .OrderBy(p => p.Nume)
+            .ToList();
+
+        if (CategorieDeEditat is not null)
+        {
+            _nume = CategorieDeEditat.Nume;
+            _formular = CategorieDeEditat.Formular;
+            _serviciuId = CategorieDeEditat.ServiciuAsociatId;
+        }
+    }
+
+    private async Task Salveaza()
+    {
+        _eroare = null;
+        if (string.IsNullOrWhiteSpace(_nume))
+        {
+            _eroare = "Scrie numele categoriei.";
+            return;
+        }
+
+        var serviciu = _formular == FormularProdus.Placa ? _serviciuId : null;
+        try
+        {
+            if (CategorieDeEditat is null)
+                await ProdusService.CreeazaCategorieAsync(_nume.Trim(), _formular, serviciu);
+            else
+                await ProdusService.ActualizeazaCategorieAsync(CategorieDeEditat.Id, _nume.Trim(), serviciu);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            _eroare = ex.Message;
+            return;
+        }
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+}

@@ -36,9 +36,6 @@
                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">Grosime @MaterialSelectat.GrosimeMm.Value.ToString("0.##") mm</MudChip>
                 }
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
-                    @(MaterialSelectat.PermiteRotire ? "Rotire permisă" : "Fără rotire")
-                </MudChip>
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
                     @(MaterialSelectat.AreFibra ? "Cu fibră — pe lungimea piesei" : "Fără fibră")
                 </MudChip>
             </MudStack>
@@ -46,7 +43,7 @@
         else
         {
             <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-3">
-                Alege materialul o singură dată; toate piesele de mai jos îl vor folosi. Grosimea, rotirea și fibra se iau automat din material.
+                Alege materialul o singură dată; toate piesele de mai jos îl vor folosi. Grosimea și fibra se iau automat din material. Rotirea o alegi pe fiecare piesă.
             </MudText>
         }
 
@@ -82,6 +79,17 @@
                         <th style="min-width: 75px; text-align: left;"><MudText Typo="Typo.caption">Buc</MudText></th>
                         <th style="min-width: 160px; text-align: left;"><MudText Typo="Typo.caption">Cant</MudText></th>
                         <th style="min-width: 85px; text-align: right;"><MudText Typo="Typo.caption">Total cant</MudText></th>
+                        <th style="min-width: 110px; text-align: left;">
+                            <MudStack Row="true" Spacing="0" AlignItems="AlignItems.Center">
+                                <MudText Typo="Typo.caption">Rotită</MudText>
+                                <MudTooltip Text="Toate rotite">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.CheckBox" Size="Size.Small" OnClick="@(() => SeteazaRotireLaToate(true))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Niciuna rotită">
+                                    <MudIconButton Icon="@Icons.Material.Outlined.CheckBoxOutlineBlank" Size="Size.Small" OnClick="@(() => SeteazaRotireLaToate(false))" />
+                                </MudTooltip>
+                            </MudStack>
+                        </th>
                         <th style="width: 80px;"></th>
                     </tr>
                 </thead>
@@ -129,6 +137,10 @@
                             </td>
                             <td style="text-align: right;">
                                 <MudText Typo="Typo.caption">@TotalCantRand(rand)</MudText>
+                            </td>
+                            <td>
+                                <MudCheckBox T="bool" Value="RotitaEfectiv(rand)"
+                                             ValueChanged="@((bool v) => rand.Rotita = v)" Size="Size.Small" />
                             </td>
                             <td>
                                 <MudStack Row="true" Spacing="0">
@@ -179,6 +191,18 @@
         var produse = await ProdusService.ObtineToateProduseleAsync();
         _materiale = produse.Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Materiale).ToList();
         _materialeCant = produse.Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Consumabile).ToList();
+    }
+
+    // Implicit: materialele cu fibră nu se rotesc, celelalte da. Bifa pe rând are prioritate.
+    private bool RotitaEfectiv(RandPiesa rand) =>
+        rand.Rotita ?? !(MaterialSelectat?.AreFibra ?? false);
+
+    private void SeteazaRotireLaToate(bool valoare)
+    {
+        foreach (var rand in _randuri)
+        {
+            rand.Rotita = valoare;
+        }
     }
 
     private static bool EstePatrata(RandPiesa rand) =>
@@ -253,7 +277,8 @@
             Cantitate = rand.Cantitate,
             CantLungi = rand.CantLungi,
             CantScurte = rand.CantScurte,
-            TotalCantPatrat = rand.TotalCantPatrat
+            TotalCantPatrat = rand.TotalCantPatrat,
+            Rotita = rand.Rotita
         });
     }
 
@@ -316,8 +341,7 @@
 
         _seSalveaza = true;
 
-        // Grosimea, rotirea și fibra vin automat din material.
-        // Fibra e mereu pe lungimea piesei; optimizatorul nu rotește piesele cu fibră.
+        // Grosimea și fibra vin automat din material; rotirea vine de pe fiecare rând.
         var fibra = material.AreFibra ? DirectieFibra.Verticala : DirectieFibra.Fara;
 
         var requests = valide.Select(rand =>
@@ -334,7 +358,7 @@
                 CantLaturiScurte: scurte,
                 MaterialCantProdusId: _materialCantId,
                 DirectieFibra: fibra,
-                PermiteRotire: material.PermiteRotire);
+                PermiteRotire: RotitaEfectiv(rand));
         }).ToList();
 
         await PiesaService.AdaugaPieseAsync(requests);
@@ -353,5 +377,6 @@
         public int CantLungi { get; set; }
         public int CantScurte { get; set; }
         public int TotalCantPatrat { get; set; }
+        public bool? Rotita { get; set; }
     }
 }

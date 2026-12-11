@@ -26,8 +26,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Cheltuiala> Cheltuieli => Set<Cheltuiala>();
     public DbSet<Furnizor> Furnizori => Set<Furnizor>();
     public DbSet<Produs> Produse => Set<Produs>();
+    public DbSet<CategorieCatalog> CategoriiCatalog => Set<CategorieCatalog>();
     public DbSet<CorpProiect> CorpuriProiect => Set<CorpProiect>();
     public DbSet<Piesa> Piese => Set<Piesa>();
+    public DbSet<Mobila> Mobile => Set<Mobila>();
+    public DbSet<SetariConstructie> SetariConstructie => Set<SetariConstructie>();
     public DbSet<CalculMaterial> CalculeMateriale => Set<CalculMaterial>();
     public DbSet<LinieOferta> LiniiOferta => Set<LinieOferta>();
 
@@ -43,6 +46,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         builder.ApplyConfiguration(new Configurations.CheltuialaConfiguration());
         builder.ApplyConfiguration(new Configurations.FurnizorConfiguration());
         builder.ApplyConfiguration(new Configurations.ProdusConfiguration());
+        builder.ApplyConfiguration(new Configurations.CategorieCatalogConfiguration());
+        builder.ApplyConfiguration(new Configurations.MobilaConfiguration());
+        builder.ApplyConfiguration(new Configurations.SetariConstructieConfiguration());
         builder.ApplyConfiguration(new Configurations.CorpProiectConfiguration());
         builder.ApplyConfiguration(new Configurations.PiesaConfiguration());
         builder.ApplyConfiguration(new Configurations.CalculMaterialConfiguration());

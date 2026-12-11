@@ -18,6 +18,8 @@ using EvaWoods.Application.Produse;
 using EvaWoods.Domain.Produse;
 using EvaWoods.Infrastructure.Produse;
 using EvaWoods.Application.Piese;
+using EvaWoods.Application.Corpuri;
+using EvaWoods.Application.Actualizare;
 using EvaWoods.Domain.Piese;
 using EvaWoods.Infrastructure.Piese;
 using EvaWoods.Application.Materiale;
@@ -50,14 +52,19 @@ builder.Services.AddScoped<ICheltuialaRepository, CheltuialaRepository>();
 builder.Services.AddScoped<ICheltuialaService, CheltuialaService>();
 builder.Services.AddScoped<IFurnizorRepository, FurnizorRepository>();
 builder.Services.AddScoped<IProdusRepository, ProdusRepository>();
+builder.Services.AddScoped<ICategorieCatalogRepository, CategorieCatalogRepository>();
 builder.Services.AddScoped<IProdusService, ProdusService>();
 builder.Services.AddScoped<ICorpProiectRepository, CorpProiectRepository>();
+builder.Services.AddScoped<IMobilaRepository, MobilaRepository>();
+builder.Services.AddScoped<ISetariConstructieRepository, SetariConstructieRepository>();
 builder.Services.AddScoped<IPiesaRepository, PiesaRepository>();
 builder.Services.AddScoped<IPiesaService, PiesaService>();
+builder.Services.AddScoped<ICorpService, CorpService>();
 builder.Services.AddScoped<ICalculMaterialRepository, CalculMaterialRepository>();
 builder.Services.AddScoped<ICalculMaterialService, CalculMaterialService>();
 builder.Services.AddScoped<ILinieOfertaRepository, LinieOfertaRepository>();
 builder.Services.AddScoped<IOfertaService, OfertaService>();
+builder.Services.AddScoped<IActualizareProiectService, ActualizareProiectService>();
 
 var pgHost = Environment.GetEnvironmentVariable("PGHOST");
 if (!string.IsNullOrEmpty(pgHost))

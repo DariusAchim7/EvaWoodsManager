@@ -17,7 +17,7 @@ namespace EvaWoods.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.20")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -301,22 +301,194 @@ namespace EvaWoods.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("AdancimeMm")
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<DateTime>("DataCreare")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("EsteCuptor")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("EsteHota")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("InaltimeFrontMicMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("InaltimeMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("InaltimeMontareMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("InaltimeUsaJosMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("LatimeMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid?>("MaterialFataId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MobilaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("NrPolitiFixe")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NrPolitiMobile")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NrSertare")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NrSertareMici")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NrUsi")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Nume")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Perete")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("ProiectId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Tip")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("TipUsa")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("MaterialFataId");
+
+                    b.HasIndex("MobilaId");
 
                     b.HasIndex("ProiectId");
 
                     b.ToTable("CorpuriProiect", (string)null);
+                });
+
+            modelBuilder.Entity("EvaWoods.Domain.Piese.Mobila", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BalamaProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BlatProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CantCorpId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CantFataId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataCreare")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("GlisieraProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("InaltimeCameraMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<int>("InaltimeSocluMm")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("LatimeCameraMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("LungimeCameraMm")
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid?>("ManerProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MaterialCorpId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MaterialFataId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MaterialFundSertarId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MaterialSpateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Nume")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("PiciorProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProiectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SocluPlasticProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SuportSuspendareProdusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TipUsaImplicit")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BalamaProdusId");
+
+                    b.HasIndex("BlatProdusId");
+
+                    b.HasIndex("CantCorpId");
+
+                    b.HasIndex("CantFataId");
+
+                    b.HasIndex("GlisieraProdusId");
+
+                    b.HasIndex("ManerProdusId");
+
+                    b.HasIndex("MaterialCorpId");
+
+                    b.HasIndex("MaterialFataId");
+
+                    b.HasIndex("MaterialFundSertarId");
+
+                    b.HasIndex("MaterialSpateId");
+
+                    b.HasIndex("PiciorProdusId");
+
+                    b.HasIndex("ProiectId");
+
+                    b.HasIndex("SocluPlasticProdusId");
+
+                    b.HasIndex("SuportSuspendareProdusId");
+
+                    b.ToTable("Mobile", (string)null);
                 });
 
             modelBuilder.Entity("EvaWoods.Domain.Piese.Piesa", b =>
@@ -345,6 +517,9 @@ namespace EvaWoods.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("EsteGenerata")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("GrosimeMm")
                         .HasColumnType("numeric(6,2)");
 
@@ -360,6 +535,9 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.Property<Guid?>("MaterialProdusId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("ModificataManual")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Nume")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
@@ -374,6 +552,10 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.Property<Guid>("ProiectId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Rol")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CorpId");
@@ -385,6 +567,155 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.HasIndex("ProiectId");
 
                     b.ToTable("Piese", (string)null);
+                });
+
+            modelBuilder.Entity("EvaWoods.Domain.Piese.SetariConstructie", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AdaosLateralCutieMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(3m);
+
+                    b.Property<decimal>("BaraBlatMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(4100m);
+
+                    b.Property<decimal>("BaraSocluMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(4000m);
+
+                    b.Property<decimal>("DeducereGlisieraBileMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(26m);
+
+                    b.Property<decimal>("GolCuptorMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(590m);
+
+                    b.Property<decimal>("GrosimePalMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("InaltimeBlatMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("InaltimeFrontMicMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(160m);
+
+                    b.Property<decimal>("JocAdancimeGlisieraMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(5m);
+
+                    b.Property<decimal>("JocPolitaMobilaMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("JocUsaMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("LatimeCorpCuptorMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(600m);
+
+                    b.Property<decimal>("LatimeLegaturaMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("LatimeUsaBalamaExtraMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(600m);
+
+                    b.Property<int>("PicioarePerCorp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4);
+
+                    b.Property<decimal>("PragBalama2Mm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(900m);
+
+                    b.Property<decimal>("PragBalama3Mm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(1600m);
+
+                    b.Property<decimal>("PragBalama4Mm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(2000m);
+
+                    b.Property<decimal>("PragBalama5Mm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(8,2)")
+                        .HasDefaultValue(2400m);
+
+                    b.Property<decimal>("ReducereHotaMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(45m);
+
+                    b.Property<decimal>("ReducereInaltimeCutieMm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("numeric(6,2)")
+                        .HasDefaultValue(40m);
+
+                    b.Property<decimal>("ReducereSpateMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<decimal>("RetragerePolitaMm")
+                        .HasColumnType("numeric(6,2)");
+
+                    b.Property<int>("SuportiSuspendarePerCorp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2);
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SetariConstructie", (string)null);
+                });
+
+            modelBuilder.Entity("EvaWoods.Domain.Produse.CategorieCatalog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Formular")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Nume")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Ordine")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("ServiciuAsociatId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nume")
+                        .IsUnique();
+
+                    b.HasIndex("ServiciuAsociatId");
+
+                    b.ToTable("CategoriiCatalog", (string)null);
                 });
 
             modelBuilder.Entity("EvaWoods.Domain.Produse.Produs", b =>
@@ -401,10 +732,17 @@ namespace EvaWoods.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<Guid?>("CategorieCatalogId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Cod")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Culoare")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("DataCreare")
                         .HasColumnType("timestamp with time zone");
@@ -414,6 +752,14 @@ namespace EvaWoods.Infrastructure.Migrations
 
                     b.Property<bool>("EsteActiv")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Familie")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("FinisajMdf")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<Guid?>("FurnizorId")
                         .HasColumnType("uuid");
@@ -430,6 +776,10 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.Property<decimal?>("LungimeFoaieMm")
                         .HasColumnType("numeric(10,2)");
 
+                    b.Property<string>("ModelMdf")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("Nume")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -438,9 +788,6 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.Property<string>("Observatii")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
-
-                    b.Property<bool>("PermiteRotire")
-                        .HasColumnType("boolean");
 
                     b.Property<decimal>("PretAchizitie")
                         .HasColumnType("numeric(12,2)");
@@ -454,9 +801,20 @@ namespace EvaWoods.Infrastructure.Migrations
                     b.Property<Guid?>("ServiciuAsociatId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("SpecificatieMm")
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<string>("Subcategorie")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
+
+                    b.Property<string>("TehnicaMdf")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TipComponenta")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<string>("UM")
                         .IsRequired()
@@ -464,6 +822,8 @@ namespace EvaWoods.Infrastructure.Migrations
                         .HasColumnType("character varying(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategorieCatalogId");
 
                     b.HasIndex("Cod")
                         .IsUnique();
@@ -959,11 +1319,95 @@ namespace EvaWoods.Infrastructure.Migrations
 
             modelBuilder.Entity("EvaWoods.Domain.Piese.CorpProiect", b =>
                 {
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialFataId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Piese.Mobila", null)
+                        .WithMany()
+                        .HasForeignKey("MobilaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("EvaWoods.Domain.Proiecte.Proiect", null)
                         .WithMany()
                         .HasForeignKey("ProiectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EvaWoods.Domain.Piese.Mobila", b =>
+                {
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("BalamaProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("BlatProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("CantCorpId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("CantFataId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("GlisieraProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("ManerProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialCorpId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialFataId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialFundSertarId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("MaterialSpateId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("PiciorProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Proiecte.Proiect", null)
+                        .WithMany()
+                        .HasForeignKey("ProiectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("SocluPlasticProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("SuportSuspendareProdusId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("EvaWoods.Domain.Piese.Piesa", b =>
@@ -990,8 +1434,21 @@ namespace EvaWoods.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("EvaWoods.Domain.Produse.CategorieCatalog", b =>
+                {
+                    b.HasOne("EvaWoods.Domain.Produse.Produs", null)
+                        .WithMany()
+                        .HasForeignKey("ServiciuAsociatId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("EvaWoods.Domain.Produse.Produs", b =>
                 {
+                    b.HasOne("EvaWoods.Domain.Produse.CategorieCatalog", null)
+                        .WithMany()
+                        .HasForeignKey("CategorieCatalogId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("EvaWoods.Domain.Cheltuieli.Furnizor", null)
                         .WithMany()
                         .HasForeignKey("FurnizorId")

@@ -1,0 +1,311 @@
+@using EvaWoods.Application.Corpuri
+@using EvaWoods.Application.Produse
+@using EvaWoods.Domain.Piese
+@using EvaWoods.Domain.Produse
+@inject ICorpService CorpService
+@inject IProdusService ProdusService
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="_nume" Label="Nume mobilă" Placeholder="Bucătărie" Required="true" />
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Cameră</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Văzută de sus: pereții 1 (sus) și 3 (jos) au lungimea, pereții 2 (dreapta) și 4 (stânga) au lățimea.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_lungimeCamera" Label="Lungime (mm)" Min="0m" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_latimeCamera" Label="Lățime (mm)" Min="0m" HideSpinButtons="true" />
+            </MudItem>
+            <MudItem xs="4">
+                <MudNumericField T="decimal?" @bind-Value="_inaltimeCamera" Label="Înălțime (mm)" Min="0m" HideSpinButtons="true" />
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Corp</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_materialCorpId" Label="Material corp" Required="true">
+                    @foreach (var m in _materiale)
+                    {
+                        <MudSelectItem T="Guid?" Value="m.Id">@m.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_cantCorpId" Label="Cant corp" Clearable="true">
+                    @foreach (var c in _cant)
+                    {
+                        <MudSelectItem T="Guid?" Value="c.Id">@c.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_materialSpateId" Label="Material spate" Clearable="true">
+                    @foreach (var m in _materiale)
+                    {
+                        <MudSelectItem T="Guid?" Value="m.Id">@m.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_materialFundSertarId" Label="Fund sertar (ex. HDF 3 mm)" Clearable="true">
+                    @foreach (var m in _materiale)
+                    {
+                        <MudSelectItem T="Guid?" Value="m.Id">@m.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Fețe (uși)</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Dacă nu alegi nimic, ușile se fac din materialul și cantul corpului. Un front MDF nu primește cant
+            și apare în lista pentru furnizor din tab-ul Materiale. Frontul se poate schimba pe fiecare corp.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_materialFataId" Label="Material față (PAL sau MDF)" Clearable="true">
+                    @foreach (var m in _materiale)
+                    {
+                        <MudSelectItem T="Guid?" Value="m.Id">@m.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_cantFataId" Label="Cant față" Clearable="true">
+                    @foreach (var c in _cant)
+                    {
+                        <MudSelectItem T="Guid?" Value="c.Id">@c.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="TipUsa" @bind-Value="_tipUsa" Label="Tip ușă implicit">
+                    <MudSelectItem T="TipUsa" Value="TipUsa.Aplicata">Aplicată</MudSelectItem>
+                    <MudSelectItem T="TipUsa" Value="TipUsa.SemiAplicata">Semi-aplicată</MudSelectItem>
+                    <MudSelectItem T="TipUsa" Value="TipUsa.Incastrata" Disabled="true">Încastrată (în curând)</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="int" @bind-Value="_inaltimeSoclu" Label="Înălțime soclu (mm)">
+                    <MudSelectItem T="int" Value="80">80</MudSelectItem>
+                    <MudSelectItem T="int" Value="100">100</MudSelectItem>
+                    <MudSelectItem T="int" Value="120">120</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle2" Class="mt-4 mb-1">Feronerie, blat și soclu</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-2">
+            Alege modelele din Produse (cele cu „Tip componentă" setat). Dacă lipsește unul, în ofertă apare linia cu avertisment și preț 0.
+        </MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_balamaId" Label="Balamă" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.Balama))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_manerId" Label="Mâner" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.Maner))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_glisieraId" Label="Glisiere cu bile" Clearable="true"
+                           HelperText="Lungimea potrivită se alege automat din familie">
+                    @foreach (var f in FamiliiGlisiere())
+                    {
+                        <MudSelectItem T="Guid?" Value="f.Id">@f.Eticheta</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_piciorId" Label="Picior" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.Picior))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_blatId" Label="Blat" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.Blat))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_socluPlasticId" Label="Soclu din plastic" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.SocluPlastic))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="Guid?" @bind-Value="_suportSuspendareId" Label="Suport suspendare" Clearable="true">
+                    @foreach (var p in ProduseDeTip(TipComponenta.SuportSuspendare))
+                    {
+                        <MudSelectItem T="Guid?" Value="p.Id">@p.Nume</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+        @if (_eroare is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_eroare</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Anuleaza">Anulează</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza" Disabled="_seSalveaza">Salvează</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Guid ProiectId { get; set; }
+    [Parameter] public MobilaDto? MobilaDeEditat { get; set; }
+
+    private List<ProdusDto> _materiale = new();
+    private List<ProdusDto> _cant = new();
+
+    private string _nume = string.Empty;
+    private Guid? _materialCorpId;
+    private Guid? _cantCorpId;
+    private Guid? _materialSpateId;
+    private Guid? _materialFataId;
+    private Guid? _cantFataId;
+    private TipUsa _tipUsa = TipUsa.Aplicata;
+    private int _inaltimeSoclu = 100;
+    private Guid? _balamaId;
+    private Guid? _manerId;
+    private Guid? _piciorId;
+    private Guid? _blatId;
+    private Guid? _socluPlasticId;
+    private Guid? _suportSuspendareId;
+    private decimal? _lungimeCamera;
+    private decimal? _latimeCamera;
+    private decimal? _inaltimeCamera;
+    private Guid? _glisieraId;
+    private Guid? _materialFundSertarId;
+    private List<ProdusDto> _toateProdusele = new();
+    private string? _eroare;
+    private bool _seSalveaza;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var produse = await ProdusService.ObtineToateProduseleAsync();
+        _toateProdusele = produse.Where(p => p.EsteActiv).ToList();
+        _materiale = produse.Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Materiale).ToList();
+        _cant = produse.Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Consumabile).ToList();
+
+        if (MobilaDeEditat is not null)
+        {
+            _nume = MobilaDeEditat.Nume;
+            _materialCorpId = MobilaDeEditat.MaterialCorpId;
+            _cantCorpId = MobilaDeEditat.CantCorpId;
+            _materialSpateId = MobilaDeEditat.MaterialSpateId;
+            _materialFataId = MobilaDeEditat.MaterialFataId;
+            _cantFataId = MobilaDeEditat.CantFataId;
+            _tipUsa = MobilaDeEditat.TipUsaImplicit;
+            _inaltimeSoclu = MobilaDeEditat.InaltimeSocluMm;
+            _balamaId = MobilaDeEditat.BalamaProdusId;
+            _manerId = MobilaDeEditat.ManerProdusId;
+            _piciorId = MobilaDeEditat.PiciorProdusId;
+            _blatId = MobilaDeEditat.BlatProdusId;
+            _socluPlasticId = MobilaDeEditat.SocluPlasticProdusId;
+            _suportSuspendareId = MobilaDeEditat.SuportSuspendareProdusId;
+            _lungimeCamera = MobilaDeEditat.LungimeCameraMm;
+            _latimeCamera = MobilaDeEditat.LatimeCameraMm;
+            _inaltimeCamera = MobilaDeEditat.InaltimeCameraMm;
+            _materialFundSertarId = MobilaDeEditat.MaterialFundSertarId;
+            _glisieraId = ReprezentantFamilie(MobilaDeEditat.GlisieraProdusId);
+        }
+    }
+
+    private IEnumerable<ProdusDto> ProduseDeTip(TipComponenta tip) =>
+        _toateProdusele.Where(p => p.TipComponenta == tip);
+
+    private record FamilieGlisiera(Guid Id, string Eticheta);
+
+    /// <summary>Glisierele grupate pe familie: o singură opțiune per familie, reprezentată de prima variantă.</summary>
+    private IEnumerable<FamilieGlisiera> FamiliiGlisiere() =>
+        ProduseDeTip(TipComponenta.Glisiera)
+            .GroupBy(p => string.IsNullOrWhiteSpace(p.Familie) ? p.Id.ToString() : p.Familie!)
+            .Select(g =>
+            {
+                var variante = g.OrderBy(p => p.SpecificatieMm ?? 0).ToList();
+                var primul = variante[0];
+                var nume = string.IsNullOrWhiteSpace(primul.Familie) ? primul.Nume : primul.Familie!;
+                var lungimi = variante.Where(p => p.SpecificatieMm > 0).Select(p => p.SpecificatieMm!.Value).ToList();
+                var detalii = lungimi.Count switch
+                {
+                    0 => "",
+                    1 => $" · {lungimi[0]:0.#} mm",
+                    _ => $" · {lungimi.Count} lungimi, {lungimi.Min():0.#}–{lungimi.Max():0.#} mm"
+                };
+                return new FamilieGlisiera(primul.Id, nume + detalii);
+            })
+            .OrderBy(f => f.Eticheta);
+
+    /// <summary>Produsul salvat pe mobilă poate fi orice variantă; în listă îl arătăm prin reprezentantul familiei.</summary>
+    private Guid? ReprezentantFamilie(Guid? produsId)
+    {
+        if (!produsId.HasValue) return null;
+        var produs = _toateProdusele.FirstOrDefault(p => p.Id == produsId.Value);
+        if (produs is null || string.IsNullOrWhiteSpace(produs.Familie)) return produsId;
+
+        return ProduseDeTip(TipComponenta.Glisiera)
+            .Where(p => p.Familie == produs.Familie)
+            .OrderBy(p => p.SpecificatieMm ?? 0)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefault() ?? produsId;
+    }
+
+    private async Task Salveaza()
+    {
+        _eroare = null;
+
+        if (string.IsNullOrWhiteSpace(_nume))
+        {
+            _eroare = "Numele mobilei este obligatoriu.";
+            return;
+        }
+
+        _seSalveaza = true;
+
+        try
+        {
+            var id = MobilaDeEditat?.Id ?? await CorpService.AdaugaMobilaAsync(ProiectId, _nume);
+
+            await CorpService.ActualizeazaMobilaAsync(new ActualizeazaMobilaRequest(
+                id, _nume, _materialCorpId, _cantCorpId, _materialSpateId,
+                _materialFataId, _cantFataId, _tipUsa, _inaltimeSoclu,
+                _balamaId, _manerId, _piciorId, _blatId, _socluPlasticId,
+                _glisieraId, _materialFundSertarId, _suportSuspendareId,
+                _lungimeCamera, _latimeCamera, _inaltimeCamera));
+
+            MudDialog.Close(DialogResult.Ok(id));
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            _eroare = ex.Message;
+            _seSalveaza = false;
+        }
+    }
+
+    private void Anuleaza() => MudDialog.Cancel();
+}

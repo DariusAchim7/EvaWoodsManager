@@ -22,9 +22,33 @@ public class Produs
     public decimal? LungimeFoaieMm { get; private set; }
     public decimal? LatimeFoaieMm { get; private set; }
     public decimal? GrosimeMm { get; private set; }
-    public bool PermiteRotire { get; private set; }
     public bool AreFibra { get; private set; }
     public decimal? KerfMm { get; private set; }
+
+    /// <summary>Rolul produsului în construcția mobilei (balama, mâner, blat etc.), dacă are unul.</summary>
+    public TipComponenta? TipComponenta { get; private set; }
+
+    /// <summary>Specificație în mm: lungimea barei (blat, soclu) sau a glisierei.</summary>
+    public decimal? SpecificatieMm { get; private set; }
+
+    /// <summary>Numele familiei de variante (ex.: „Glisieră cu bile”); variantele au aceeași familie și lungimi diferite în SpecificatieMm.</summary>
+    public string? Familie { get; private set; }
+
+    // Fețe din MDF (materiale în m², comandate la furnizor, nu debitate în atelier).
+    // Prețul diferă după finisaj, tehnică și model, deci fiecare combinație e un produs separat.
+    public TehnicaMdf? TehnicaMdf { get; private set; }
+
+    /// <summary>Gama de finisaj, ex. „Ultra mat perlat”, „High gloss 3D”, „Mat”.</summary>
+    public string? FinisajMdf { get; private set; }
+
+    /// <summary>Culoarea, ex. „Bej nisip”, „Verde forest”.</summary>
+    public string? Culoare { get; private set; }
+
+    /// <summary>Modelul frezării, ex. „R3”, „A356/R3”.</summary>
+    public string? ModelMdf { get; private set; }
+
+    /// <summary>Material comandat la m² (de ex. fețe MDF): fără debitare și fără cant.</summary>
+    public bool EsteLaMetruPatrat => Categorie == CategorieProdus.Materiale && UM == UnitateMasura.MetruPatrat;
 
     public decimal PretEfectivCalcul => PretCalcul ?? PretAchizitie;
 
@@ -44,10 +68,12 @@ public class Produs
         decimal? lungimeFoaieMm = null,
         decimal? latimeFoaieMm = null,
         decimal? grosimeMm = null,
-        bool permiteRotire = false,
         bool areFibra = false,
         decimal? kerfMm = null,
-        Guid? serviciuAsociatId = null)
+        Guid? serviciuAsociatId = null,
+        TipComponenta? tipComponenta = null,
+        decimal? specificatieMm = null,
+        string? familie = null)
     {
     {
         if (string.IsNullOrWhiteSpace(nume))
@@ -57,7 +83,8 @@ public class Produs
         if (pretCalcul is < 0)
             throw new ArgumentException("Prețul de calcul nu poate fi negativ.", nameof(pretCalcul));
 
-        if (categorie == CategorieProdus.Materiale)
+        // Materialele la m² (fețe MDF) nu se debitează, deci nu au nevoie de dimensiunea plăcii.
+        if (categorie == CategorieProdus.Materiale && um != UnitateMasura.MetruPatrat)
         {
             if (lungimeFoaieMm is null or <= 0)
                 throw new ArgumentException("Lungimea foii este obligatorie pentru materiale.", nameof(lungimeFoaieMm));
@@ -83,10 +110,12 @@ public class Produs
             LungimeFoaieMm = categorie == CategorieProdus.Materiale ? lungimeFoaieMm : null,
             LatimeFoaieMm = categorie == CategorieProdus.Materiale ? latimeFoaieMm : null,
             GrosimeMm = categorie == CategorieProdus.Materiale ? grosimeMm : null,
-            PermiteRotire = categorie == CategorieProdus.Materiale && permiteRotire,
             AreFibra = categorie == CategorieProdus.Materiale && areFibra,
             KerfMm = categorie == CategorieProdus.Materiale ? (kerfMm ?? 4m) : null,
             ServiciuAsociatId = serviciuAsociatId,
+            TipComponenta = tipComponenta,
+            SpecificatieMm = specificatieMm,
+            Familie = string.IsNullOrWhiteSpace(familie) ? null : familie.Trim(),
             DataCreare = DateTime.UtcNow
             
         };
@@ -105,10 +134,12 @@ public class Produs
         decimal? lungimeFoaieMm,
         decimal? latimeFoaieMm,
         decimal? grosimeMm,
-        bool permiteRotire,
         bool areFibra,
         decimal? kerfMm,
-        Guid? serviciuAsociatId)
+        Guid? serviciuAsociatId,
+        TipComponenta? tipComponenta = null,
+        decimal? specificatieMm = null,
+        string? familie = null)
     {
     {
         if (string.IsNullOrWhiteSpace(nume))
@@ -130,10 +161,12 @@ public class Produs
         LungimeFoaieMm = categorie == CategorieProdus.Materiale ? lungimeFoaieMm : null;
         LatimeFoaieMm = categorie == CategorieProdus.Materiale ? latimeFoaieMm : null;
         GrosimeMm = categorie == CategorieProdus.Materiale ? grosimeMm : null;
-        PermiteRotire = categorie == CategorieProdus.Materiale && permiteRotire;
         AreFibra = categorie == CategorieProdus.Materiale && areFibra;
         KerfMm = categorie == CategorieProdus.Materiale ? (kerfMm ?? 4m) : null;
         ServiciuAsociatId = serviciuAsociatId;
+        TipComponenta = tipComponenta;
+        SpecificatieMm = specificatieMm;
+        Familie = string.IsNullOrWhiteSpace(familie) ? null : familie.Trim();
 
 
         if (pretSchimbat)
@@ -142,6 +175,24 @@ public class Produs
         }
     }
     }
+
+    public void SeteazaDetaliiMdf(TehnicaMdf? tehnica, string? culoare, string? finisaj, string? model)
+    {
+        var mdf = EsteLaMetruPatrat;
+        TehnicaMdf = mdf ? tehnica : null;
+        Culoare = mdf ? Curat(culoare) : null;
+        FinisajMdf = mdf ? Curat(finisaj) : null;
+        ModelMdf = mdf ? Curat(model) : null;
+    }
+
+    /// <summary>Categoria din catalog (definită de utilizator) în care apare produsul.</summary>
+    public Guid? CategorieCatalogId { get; private set; }
+
+    public void SeteazaCategorieCatalog(Guid? categorieCatalogId) => CategorieCatalogId = categorieCatalogId;
+
+    public void SeteazaServiciuAsociat(Guid? serviciuAsociatId) => ServiciuAsociatId = serviciuAsociatId;
+
+    private static string? Curat(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     public void ComutaActiv()
     {

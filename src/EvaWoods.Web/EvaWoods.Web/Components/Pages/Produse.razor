@@ -5,6 +5,7 @@
 @inject IProdusService ProdusService
 @inject ICheltuialaService CheltuialaService
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <PageTitle>Produse</PageTitle>
 
@@ -41,8 +42,7 @@ else
                     </MudPaper>
                 </MudItem>
                 <MudItem xs="6" sm="3">
-                    <MudPaper Class="pa-3" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default); cursor: pointer;"
-                              @onclick="@(() => FiltreazaDupaCategorie(CategorieProdus.Servicii))">
+                    <MudPaper Class="pa-3" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default);">
                         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                             <div>
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Servicii</MudText>
@@ -54,8 +54,7 @@ else
                     </MudPaper>
                 </MudItem>
                 <MudItem xs="6" sm="3">
-                    <MudPaper Class="pa-3" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default); cursor: pointer;"
-                              @onclick="@(() => FiltreazaDupaCategorie(CategorieProdus.Materiale))">
+                    <MudPaper Class="pa-3" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default);">
                         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Start">
                             <div>
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary">Materiale</MudText>
@@ -92,11 +91,11 @@ else
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                                   Immediate="true" Style="max-width: 240px;" />
 
-                    <MudSelect T="CategorieProdus?" @bind-Value="_filtruCategorie" Placeholder="Categorie" Clearable="true" Style="max-width: 160px;">
-                        <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Materiale">Materiale</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Consumabile">Consumabile</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Feronerie">Feronerie</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Servicii">Servicii</MudSelectItem>
+                    <MudSelect T="Guid?" Value="_filtruCategorie" ValueChanged="SchimbaFiltruCategorie" Placeholder="Categorie" Clearable="true" Style="max-width: 170px;">
+                        @foreach (var c in _categorii)
+                        {
+                            <MudSelectItem T="Guid?" Value="c.Id">@c.Nume</MudSelectItem>
+                        }
                     </MudSelect>
 
                     <MudSelect T="UnitateMasura?" @bind-Value="_filtruUM" Placeholder="Unitate de măsură" Clearable="true" Style="max-width: 170px;">
@@ -124,62 +123,13 @@ else
                         }
                     </MudSelect>
 
-                    <MudSelect T="bool?" @bind-Value="_filtruActiv" Placeholder="Status" Clearable="true" Style="max-width: 140px;">
+                    <MudSelect T="bool?" @bind-Value="_filtruActiv" Placeholder="Toate (și inactive)" Clearable="true" Style="max-width: 170px;">
                         <MudSelectItem T="bool?" Value="true">Active</MudSelectItem>
                         <MudSelectItem T="bool?" Value="false">Inactive</MudSelectItem>
                     </MudSelect>
                 </MudStack>
 
-                @* ---------- DESKTOP: tabel ---------- *@
-                <div class="d-none d-md-block">
-                    <MudTable Items="@_produse" Hover="true" Dense="true" Breakpoint="Breakpoint.Sm" Filter="@FiltruProduse">
-                        <HeaderContent>
-                            <MudTh>Cod</MudTh>
-                            <MudTh>Nume</MudTh>
-                            <MudTh>Categorie</MudTh>
-                            <MudTh>Subcategorie</MudTh>
-                            <MudTh>UM</MudTh>
-                            <MudTh>Preț achiziție</MudTh>
-                            <MudTh>Preț calcul</MudTh>
-                            <MudTh>TVA</MudTh>
-                            <MudTh>Furnizor</MudTh>
-                            <MudTh>Status</MudTh>
-                            <MudTh></MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="Cod">@context.Cod</MudTd>
-                            <MudTd DataLabel="Nume">@context.Nume</MudTd>
-                            <MudTd DataLabel="Categorie">
-                                <MudChip T="string" Size="Size.Small" Color="@CuloareCategorie(context.Categorie)">@NumeCategorie(context.Categorie)</MudChip>
-                            </MudTd>
-                            <MudTd DataLabel="Subcategorie">@(context.Subcategorie ?? "-")</MudTd>
-                            <MudTd DataLabel="UM">@NumeUM(context.UM)</MudTd>
-                            <MudTd DataLabel="Preț achiziție">@($"{context.PretAchizitie:N2} lei")</MudTd>
-                            <MudTd DataLabel="Preț calcul">@(context.PretCalcul.HasValue ? $"{context.PretCalcul.Value:N2} lei" : "-")</MudTd>
-                            <MudTd DataLabel="TVA">@($"{context.ProcentTva}%")</MudTd>
-                            <MudTd DataLabel="Furnizor">@(context.FurnizorNume ?? "-")</MudTd>
-                            <MudTd DataLabel="Status">
-                                <MudChip T="string" Size="Size.Small" Color="@(context.EsteActiv ? Color.Success : Color.Default)">
-                                    @(context.EsteActiv ? "Activ" : "Inactiv")
-                                </MudChip>
-                            </MudTd>
-                            <MudTd>
-                                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
-                                    <MudMenuItem OnClick="@(() => DeschideDialogEditeazaProdus(context))">Editează</MudMenuItem>
-                                    <MudMenuItem OnClick="@(() => ComutaActiv(context.Id))">
-                                        @(context.EsteActiv ? "Dezactivează" : "Activează")
-                                    </MudMenuItem>
-                                    <MudMenuItem OnClick="@(() => StergeProdus(context.Id))">Șterge</MudMenuItem>
-                                </MudMenu>
-                            </MudTd>
-                        </RowTemplate>
-                        <PagerContent>
-                            <MudTablePager PageSizeOptions="new int[] { 10, 25, 50 }" />
-                        </PagerContent>
-                    </MudTable>
-                </div>
-
-                @* ---------- MOBIL: filtre stivuite + carduri ---------- *@
+                @* ---------- Filtre pe mobil ---------- *@
                 <div class="d-md-none">
                     <MudTextField T="string" @bind-Value="_cautare" Immediate="true" Clearable="true"
                                   Placeholder="Caută produse..."
@@ -187,11 +137,11 @@ else
                                   Margin="Margin.Dense" Class="mb-2" />
 
                     <MudStack Spacing="2" Class="mb-3">
-                        <MudSelect T="CategorieProdus?" @bind-Value="_filtruCategorie" Placeholder="Categorie" Clearable="true" Margin="Margin.Dense">
-                            <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Materiale">Materiale</MudSelectItem>
-                            <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Consumabile">Consumabile</MudSelectItem>
-                            <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Feronerie">Feronerie</MudSelectItem>
-                            <MudSelectItem T="CategorieProdus?" Value="CategorieProdus.Servicii">Servicii</MudSelectItem>
+                        <MudSelect T="Guid?" Value="_filtruCategorie" ValueChanged="SchimbaFiltruCategorie" Placeholder="Categorie" Clearable="true" Margin="Margin.Dense">
+                            @foreach (var c in _categorii)
+                            {
+                                <MudSelectItem T="Guid?" Value="c.Id">@c.Nume</MudSelectItem>
+                            }
                         </MudSelect>
 
                         <MudStack Row="true" Spacing="2">
@@ -205,69 +155,199 @@ else
                                 }
                             </MudSelect>
 
-                            <MudSelect T="bool?" @bind-Value="_filtruActiv" Placeholder="Status" Clearable="true" Margin="Margin.Dense">
+                            <MudSelect T="bool?" @bind-Value="_filtruActiv" Placeholder="Toate (și inactive)" Clearable="true" Margin="Margin.Dense">
                                 <MudSelectItem T="bool?" Value="true">Active</MudSelectItem>
                                 <MudSelectItem T="bool?" Value="false">Inactive</MudSelectItem>
                             </MudSelect>
                         </MudStack>
                     </MudStack>
 
-                    <MudText Typo="Typo.subtitle2" Class="mb-2 mud-text-secondary">Toate produsele</MudText>
+                </div>
 
-                    @foreach (var produs in ProduseFiltrate)
-                    {
-                        <MudPaper Class="pa-3 mb-2" Elevation="0"
-                                  Style="border: 1px solid var(--mud-palette-lines-default); border-radius: 10px;">
-                            <div class="d-flex justify-space-between align-start">
-                                <div style="min-width: 0;">
-                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@produs.Cod</MudText>
-                                    <MudText Typo="Typo.body1" Class="font-weight-medium"
-                                             Style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                                        @produs.Nume
-                                    </MudText>
-                                </div>
-                                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" Class="ml-2" Style="flex-shrink: 0;">
-                                    <MudMenuItem OnClick="@(() => DeschideDialogEditeazaProdus(produs))">Editează</MudMenuItem>
-                                    <MudMenuItem OnClick="@(() => ComutaActiv(produs.Id))">
-                                        @(produs.EsteActiv ? "Dezactivează" : "Activează")
-                                    </MudMenuItem>
-                                    <MudMenuItem OnClick="@(() => StergeProdus(produs.Id))">Șterge</MudMenuItem>
-                                </MudMenu>
-                            </div>
-
-                            <div class="d-flex align-center mt-1" style="gap: 6px;">
-                                <MudChip T="string" Size="Size.Small" Color="@CuloareCategorie(produs.Categorie)" Class="ma-0">@NumeCategorie(produs.Categorie)</MudChip>
-                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@NumeUM(produs.UM)</MudText>
-                                <MudChip T="string" Size="Size.Small" Color="@(produs.EsteActiv ? Color.Success : Color.Default)" Class="ma-0">
-                                    @(produs.EsteActiv ? "Activ" : "Inactiv")
-                                </MudChip>
-                            </div>
-
-                            <MudDivider Class="my-2" />
-
-                            <div class="d-flex justify-space-between align-center">
-                                <MudText Typo="Typo.body2">
-                                    @($"{produs.PretAchizitie:N2} lei")
-                                    @if (produs.PretCalcul.HasValue)
+                @* ---------- Filtre fronturi MDF (ca la furnizor: tehnică, gamă, frezare, grosime) ---------- *@
+                @if (EsteFiltruFrontMdf)
+                {
+                    <MudPaper Class="pa-3 mb-3" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default); border-radius: 8px;">
+                        <MudStack Row="true" Spacing="1" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-2">
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary mr-1">Tehnică:</MudText>
+                            <MudChip T="string" Size="Size.Small" Color="@(_filtruTehnica is null ? Color.Primary : Color.Default)" OnClick="@(() => _filtruTehnica = null)">Toate</MudChip>
+                            <MudChip T="string" Size="Size.Small" Color="@(_filtruTehnica == TehnicaMdf.Vopsit ? Color.Primary : Color.Default)" OnClick="@(() => _filtruTehnica = TehnicaMdf.Vopsit)">Vopsit</MudChip>
+                            <MudChip T="string" Size="Size.Small" Color="@(_filtruTehnica == TehnicaMdf.Infoliat ? Color.Primary : Color.Default)" OnClick="@(() => _filtruTehnica = TehnicaMdf.Infoliat)">Infoliat</MudChip>
+                        </MudStack>
+                        <MudGrid Spacing="2">
+                            <MudItem xs="12" sm="4">
+                                <MudSelect T="string" @bind-Value="_filtruFinisaj" Label="Finisaj / gamă" Clearable="true" Margin="Margin.Dense">
+                                    @foreach (var v in ValoriFront(p => p.FinisajMdf))
                                     {
-                                        <span class="mud-text-secondary"> &middot; calcul @($"{produs.PretCalcul.Value:N2} lei")</span>
+                                        <MudSelectItem T="string" Value="v">@v</MudSelectItem>
                                     }
-                                </MudText>
-                                @if (!string.IsNullOrWhiteSpace(produs.FurnizorNume))
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="4">
+                                <MudSelect T="string" @bind-Value="_filtruModel" Label="Model / frezare" Clearable="true" Margin="Margin.Dense">
+                                    @foreach (var v in ValoriFront(p => p.ModelMdf))
+                                    {
+                                        <MudSelectItem T="string" Value="v">@v</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="4">
+                                <MudSelect T="decimal?" @bind-Value="_filtruGrosime" Label="Grosime" Clearable="true" Margin="Margin.Dense">
+                                    @foreach (var g in GrosimiFront)
+                                    {
+                                        <MudSelectItem T="decimal?" Value="g">@($"{g:0.#} mm")</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+                }
+
+                @* ---------- Lista grupată: categorie → subcategorie → produs / familie cu variante ---------- *@
+                <style>
+                    .prod-grid, .prod-var, .prod-head, .prod-vhead { display: grid; gap: 12px; align-items: center; }
+                    .prod-grid, .prod-head { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) 120px 120px 80px 110px; }
+                    .prod-var, .prod-vhead { grid-template-columns: 110px minmax(0, 1fr) 120px 120px 80px 110px; }
+                    @@media (max-width: 959px) {
+                        .prod-head, .prod-vhead { display: none; }
+                        .prod-grid, .prod-var { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+                        .prod-nume { flex: 1 1 100%; }
+                    }
+                </style>
+
+                var grupuri = Grupuri;
+                <MudPaper Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default); overflow: hidden;">
+                    <div class="prod-head pa-3" style="padding-left: 52px;">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">PRODUS</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">FURNIZOR</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold" Align="Align.Right">PREȚ CUMPĂRARE</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold" Align="Align.Right">PREȚ CALCUL</MudText>
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">STATUS</MudText>
+                        <span></span>
+                    </div>
+
+                    @foreach (var cat in grupuri)
+                    {
+                        var catCheie = $"c:{cat.Titlu}";
+                        var catDeschisa = EsteDeschis(catCheie);
+
+                        <div class="d-flex align-center pa-3" role="button" tabindex="0"
+                             style="gap: 10px; cursor: pointer; background: var(--mud-palette-background-gray); border-top: 1px solid var(--mud-palette-lines-default);"
+                             @onclick="@(() => ComutaSectiune(catCheie))">
+                            <MudIcon Icon="@(catDeschisa ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+                            <MudText Typo="Typo.subtitle1" Class="font-weight-bold">@cat.Titlu</MudText>
+                            <MudChip T="string" Size="Size.Small" Class="ma-0">@cat.NumarProduse produse</MudChip>
+                        </div>
+
+                        @if (catDeschisa)
+                        {
+                            @foreach (var sub in cat.Subcategorii)
+                            {
+                                var subCheie = $"s:{cat.Titlu}:{sub.Titlu}";
+                                var subDeschisa = EsteDeschis(subCheie);
+
+                                <div class="d-flex align-center py-2" role="button" tabindex="0"
+                                     style="gap: 8px; padding-left: 36px; padding-right: 16px; cursor: pointer; border-top: 1px solid var(--mud-palette-lines-default);"
+                                     @onclick="@(() => ComutaSectiune(subCheie))">
+                                    <MudIcon Icon="@(subDeschisa ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)" Size="Size.Small" />
+                                    <MudText Typo="Typo.body1" Class="font-weight-medium">@sub.Titlu</MudText>
+                                    <MudChip T="string" Size="Size.Small" Class="ma-0">@sub.Elemente.Count</MudChip>
+                                </div>
+
+                                @if (subDeschisa)
                                 {
-                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@produs.FurnizorNume</MudText>
+                                    @foreach (var el in sub.Elemente)
+                                    {
+                                        @if (el.EsteFamilie)
+                                        {
+                                            var famCheie = $"f:{cat.Titlu}:{sub.Titlu}:{el.Nume}";
+                                            var famDeschisa = FamilieDeschisa(famCheie);
+                                            var primaVarianta = el.Variante[0];
+
+                                            <div class="prod-grid py-2" style="padding-left: 52px; padding-right: 16px; border-top: 1px solid var(--mud-palette-lines-default);">
+                                                <div class="prod-nume d-flex align-center flex-wrap" style="gap: 6px 10px; min-width: 0;">
+                                                    <MudIconButton Icon="@(famDeschisa ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
+                                                                   Size="Size.Small" aria-label="Arată variantele"
+                                                                   OnClick="@(() => ComutaFamilie(famCheie))" />
+                                                    <MudText Typo="Typo.body2" Class="font-weight-medium">@el.Nume</MudText>
+                                                    <MudChip T="string" Size="Size.Small" Class="ma-0">@el.Variante.Count variante</MudChip>
+                                                </div>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@el.Furnizor</MudText>
+                                                <MudText Typo="Typo.body2" Align="Align.Right">de la @($"{el.Variante.Min(v => v.PretAchizitie):N2} lei")</MudText>
+                                                <MudText Typo="Typo.body2" Align="Align.Right">de la @($"{el.Variante.Min(v => v.PretCalcul ?? v.PretAchizitie):N2} lei")</MudText>
+                                                <span></span>
+                                                <div class="d-flex justify-end">
+                                                    <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => AdaugaVarianta(primaVarianta))">+ Variantă</MudButton>
+                                                </div>
+                                            </div>
+
+                                            @if (famDeschisa)
+                                            {
+                                                <div style="background: var(--mud-palette-background-gray);">
+                                                    <div class="prod-vhead py-1" style="padding-left: 76px; padding-right: 16px;">
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">LUNGIME</MudText>
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">COD</MudText>
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold" Align="Align.Right">PREȚ CUMPĂRARE</MudText>
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold" Align="Align.Right">PREȚ CALCUL</MudText>
+                                                        <MudText Typo="Typo.caption" Class="mud-text-secondary font-weight-bold">STATUS</MudText>
+                                                        <span></span>
+                                                    </div>
+                                                    @foreach (var v in el.Variante)
+                                                    {
+                                                        <div class="prod-var py-1" style="padding-left: 76px; padding-right: 16px; border-top: 1px solid var(--mud-palette-lines-default);">
+                                                            <MudText Typo="Typo.body2" Class="font-weight-medium">@(v.SpecificatieMm.HasValue ? $"{v.SpecificatieMm.Value:0.##} mm" : "-")</MudText>
+                                                            <MudText Typo="Typo.caption" Class="mud-text-secondary">@v.Cod</MudText>
+                                                            <MudText Typo="Typo.body2" Align="Align.Right">@($"{v.PretAchizitie:N2} lei")</MudText>
+                                                            <MudText Typo="Typo.body2" Align="Align.Right">@(v.PretCalcul.HasValue ? $"{v.PretCalcul.Value:N2} lei" : "-")</MudText>
+                                                            <MudChip T="string" Size="Size.Small" Class="ma-0" Color="@(v.EsteActiv ? Color.Success : Color.Default)">@(v.EsteActiv ? "Activ" : "Inactiv")</MudChip>
+                                                            <div class="d-flex justify-end">
+                                                                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
+                                                                    <MudMenuItem OnClick="@(() => DeschideDialogEditeazaProdus(v))">Editează</MudMenuItem>
+                                                                    <MudMenuItem OnClick="@(() => ComutaActiv(v.Id))">@(v.EsteActiv ? "Dezactivează" : "Activează")</MudMenuItem>
+                                                                    <MudMenuItem OnClick="@(() => StergeProdus(v.Id))">Șterge</MudMenuItem>
+                                                                </MudMenu>
+                                                            </div>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                        }
+                                        else if (el.Produs is not null)
+                                        {
+                                            var pr = el.Produs;
+                                            <div class="prod-grid py-2" style="padding-left: 52px; padding-right: 16px; border-top: 1px solid var(--mud-palette-lines-default);">
+                                                <div class="prod-nume" style="min-width: 0;">
+                                                    <MudText Typo="Typo.body2" Class="font-weight-medium">@pr.Nume</MudText>
+                                                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@pr.Cod · @NumeUM(pr.UM)@DetaliiProdus(pr)</MudText>
+                                                </div>
+                                                <MudText Typo="Typo.caption" Class="mud-text-secondary">@(pr.FurnizorNume ?? "-")</MudText>
+                                                <MudText Typo="Typo.body2" Align="Align.Right">@($"{pr.PretAchizitie:N2} lei")</MudText>
+                                                <MudText Typo="Typo.body2" Align="Align.Right">@(pr.PretCalcul.HasValue ? $"{pr.PretCalcul.Value:N2} lei" : "-")</MudText>
+                                                <MudChip T="string" Size="Size.Small" Class="ma-0" Color="@(pr.EsteActiv ? Color.Success : Color.Default)">@(pr.EsteActiv ? "Activ" : "Inactiv")</MudChip>
+                                                <div class="d-flex justify-end">
+                                                    <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
+                                                        <MudMenuItem OnClick="@(() => DeschideDialogEditeazaProdus(pr))">Editează</MudMenuItem>
+                                                        <MudMenuItem OnClick="@(() => ComutaActiv(pr.Id))">@(pr.EsteActiv ? "Dezactivează" : "Activează")</MudMenuItem>
+                                                        <MudMenuItem OnClick="@(() => StergeProdus(pr.Id))">Șterge</MudMenuItem>
+                                                    </MudMenu>
+                                                </div>
+                                            </div>
+                                        }
+                                    }
                                 }
-                            </div>
-                        </MudPaper>
+                            }
+                        }
                     }
 
-                    @if (!ProduseFiltrate.Any())
+                    @if (!grupuri.Any())
                     {
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary my-4" Align="Align.Center">
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4" Align="Align.Center">
                             Niciun produs nu corespunde filtrelor.
                         </MudText>
                     }
+                </MudPaper>
 
+                <div class="d-md-none">
                     <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="mt-3"
                                StartIcon="@Icons.Material.Filled.Add" OnClick="DeschideDialogAdaugaProdus">
                         Adaugă produs
@@ -280,18 +360,30 @@ else
             <MudPaper Class="pa-4 mb-4" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default);">
                 <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Class="mb-2">
                     <MudIcon Icon="@Icons.Material.Outlined.Category" Color="Color.Primary" Size="Size.Small" />
-                    <MudText Typo="Typo.subtitle1">Categorii</MudText>
+                    <MudText Typo="Typo.subtitle1" Class="flex-grow-1">Categorii</MudText>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                               OnClick="@(() => DeschideDialogCategorie(null))">Nouă</MudButton>
                 </MudStack>
-                <MudStack Spacing="1">
-                    @foreach (var categorie in ToateCategoriile)
+                <MudStack Spacing="0">
+                    @foreach (var categorie in _categorii)
                     {
-                        <MudStack Row="true" Justify="Justify.SpaceBetween" Style="cursor: pointer;"
-                                  @onclick="@(() => FiltreazaDupaCategorie(categorie))">
-                            <MudText Typo="Typo.body2">@NumeCategorie(categorie)</MudText>
-                            <MudText Typo="Typo.body2" Class="font-weight-medium">@NumarCategorie(categorie)</MudText>
-                        </MudStack>
+                        var selectata = _filtruCategorie == categorie.Id;
+                        <div class="d-flex align-center px-1" style="@($"gap: 4px; border-radius: 6px; {(selectata ? "background: var(--mud-palette-primary-hover);" : "")}")">
+                            <div class="d-flex flex-grow-1 justify-space-between py-1" style="cursor: pointer;"
+                                 @onclick="@(() => SchimbaFiltruCategorie(selectata ? null : categorie.Id))">
+                                <MudText Typo="Typo.body2" Class="@(selectata ? "font-weight-bold" : "")">@categorie.Nume</MudText>
+                                <MudText Typo="Typo.body2" Class="font-weight-medium">@NumarCategorie(categorie.Id)</MudText>
+                            </div>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small">
+                                <MudMenuItem OnClick="@(() => DeschideDialogCategorie(categorie))">Editează</MudMenuItem>
+                                <MudMenuItem OnClick="@(() => StergeCategorie(categorie))" Disabled="@(NumarCategorie(categorie.Id) > 0)">Șterge</MudMenuItem>
+                            </MudMenu>
+                        </div>
                     }
                 </MudStack>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+                    Poți șterge doar o categorie fără produse.
+                </MudText>
             </MudPaper>
 
             <MudPaper Class="pa-4 mb-4" Elevation="0" Style="border: 1px solid var(--mud-palette-lines-default);">
@@ -339,8 +431,9 @@ else
                         }
                         @if (NumarProduseInactive > 0)
                         {
-                            <MudAlert Severity="Severity.Info" Dense="true">
-                                @NumarProduseInactive produse inactive.
+                            <MudAlert Severity="Severity.Info" Dense="true" Style="cursor: pointer;"
+                                      OnClick="@(() => _filtruActiv = _filtruActiv == false ? true : false)">
+                                @NumarProduseInactive produse inactive — @(_filtruActiv == false ? "înapoi la cele active" : "click ca să le vezi").
                             </MudAlert>
                         }
                     </MudStack>
@@ -351,22 +444,22 @@ else
 }
 
 @code {
-    private static readonly CategorieProdus[] ToateCategoriile =
-    {
-        CategorieProdus.Materiale,
-        CategorieProdus.Consumabile,
-        CategorieProdus.Feronerie,
-        CategorieProdus.Servicii
-    };
-
+    private List<CategorieCatalogDto> _categorii = new();
     private List<ProdusDto>? _produse;
     private List<FurnizorDto>? _furnizoriDisponibili;
     private bool _seIncarca = true;
     private string _cautare = string.Empty;
-    private CategorieProdus? _filtruCategorie;
+    private Guid? _filtruCategorie;
+
+    // Filtre doar pentru fronturile MDF.
+    private TehnicaMdf? _filtruTehnica;
+    private string? _filtruFinisaj;
+    private string? _filtruModel;
+    private decimal? _filtruGrosime;
     private UnitateMasura? _filtruUM;
     private Guid? _filtruFurnizorId;
-    private bool? _filtruActiv;
+    // Implicit se văd doar produsele active; „x” pe filtru arată tot.
+    private bool? _filtruActiv = true;
 
     protected override async Task OnInitializedAsync()
     {
@@ -376,13 +469,16 @@ else
 
     private async Task IncarcaProduse()
     {
+        // Categoriile întâi: la prima rulare le creează și pune produsele existente în ele.
+        _categorii = (await ProdusService.ObtineCategoriiAsync()).ToList();
         _produse = (await ProdusService.ObtineToateProduseleAsync()).ToList();
         _seIncarca = false;
     }
 
     private async Task DeschideDialogAdaugaProdus()
     {
-        var dialog = await DialogService.ShowAsync<AdaugaProdusDialog>("Adaugă produs");
+        var parametri = new DialogParameters { ["CategorieInitiala"] = _filtruCategorie };
+        var dialog = await DialogService.ShowAsync<AdaugaProdusDialog>("Adaugă produs", parametri);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })
@@ -403,6 +499,103 @@ else
         }
     }
 
+    private async Task AdaugaVarianta(ProdusDto sablon)
+    {
+        var parametri = new DialogParameters { ["FamilieSablon"] = sablon };
+        var dialog = await DialogService.ShowAsync<AdaugaProdusDialog>("Adaugă variantă", parametri);
+        var rezultat = await dialog.Result;
+
+        if (rezultat is { Canceled: false })
+        {
+            await IncarcaProduse();
+        }
+    }
+
+    // ---------- Grupare: categorie → subcategorie → produs sau familie cu variante ----------
+
+    private sealed record ElementCatalog(string Nume, bool EsteFamilie, ProdusDto? Produs, IReadOnlyList<ProdusDto> Variante, string? Furnizor);
+    private sealed record GrupSubcategorie(string Titlu, IReadOnlyList<ElementCatalog> Elemente);
+    private sealed record GrupCategorie(string Titlu, int NumarProduse, IReadOnlyList<GrupSubcategorie> Subcategorii);
+
+    private const string FaraSubcategorie = "Fără subcategorie";
+
+    private readonly HashSet<string> _sectiuniInchise = new();
+    private readonly HashSet<string> _familiiDeschise = new();
+
+    // Secțiunile sunt deschise implicit; familiile sunt închise, dar se deschid singure la căutare.
+    private bool EsteDeschis(string cheie) => !_sectiuniInchise.Contains(cheie);
+    private bool FamilieDeschisa(string cheie) => _familiiDeschise.Contains(cheie) || !string.IsNullOrWhiteSpace(_cautare);
+
+    private void ComutaSectiune(string cheie)
+    {
+        if (!_sectiuniInchise.Remove(cheie)) _sectiuniInchise.Add(cheie);
+    }
+
+    private void ComutaFamilie(string cheie)
+    {
+        if (!_familiiDeschise.Remove(cheie)) _familiiDeschise.Add(cheie);
+    }
+
+    private IReadOnlyList<GrupCategorie> Grupuri
+    {
+        get
+        {
+            var filtrate = ProduseFiltrate.ToList();
+            var rezultat = new List<GrupCategorie>();
+
+            var cunoscute = _categorii.Select(c => c.Id).ToHashSet();
+            var sectiuni = _categorii
+                .Select(c => (Titlu: c.Nume, Formular: c.Formular, Produse: filtrate.Where(p => p.CategorieCatalogId == c.Id).ToList()))
+                .Append((Titlu: "Fără categorie", Formular: FormularProdus.Simplu,
+                         Produse: filtrate.Where(p => p.CategorieCatalogId is null || !cunoscute.Contains(p.CategorieCatalogId.Value)).ToList()));
+
+            foreach (var (titlu, formular, dinCategorie) in sectiuni)
+            {
+                if (dinCategorie.Count == 0) continue;
+
+                var subcategorii = dinCategorie
+                    .GroupBy(p => TitluSubgrup(p, formular))
+                    .OrderBy(g => g.Key == FaraSubcategorie ? 1 : 0)
+                    .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(g => new GrupSubcategorie(g.Key, ConstruiesteElemente(g.ToList())))
+                    .ToList();
+
+                rezultat.Add(new GrupCategorie(titlu, dinCategorie.Count, subcategorii));
+            }
+
+            return rezultat;
+        }
+    }
+
+    private static IReadOnlyList<ElementCatalog> ConstruiesteElemente(List<ProdusDto> produse)
+    {
+        var elemente = new List<ElementCatalog>();
+
+        var familii = produse
+            .Where(p => !string.IsNullOrWhiteSpace(p.Familie))
+            .GroupBy(p => p.Familie!.Trim(), StringComparer.OrdinalIgnoreCase);
+
+        foreach (var familie in familii)
+        {
+            var variante = familie
+                .OrderBy(p => p.SpecificatieMm ?? decimal.MaxValue)
+                .ThenBy(p => p.Nume)
+                .ToList();
+
+            var furnizori = variante.Select(v => v.FurnizorNume).Distinct().ToList();
+            var furnizor = furnizori.Count == 1 ? (furnizori[0] ?? "-") : "mai mulți";
+
+            elemente.Add(new ElementCatalog(familie.Key, true, null, variante, furnizor));
+        }
+
+        foreach (var produs in produse.Where(p => string.IsNullOrWhiteSpace(p.Familie)))
+        {
+            elemente.Add(new ElementCatalog(produs.Nume, false, produs, Array.Empty<ProdusDto>(), produs.FurnizorNume));
+        }
+
+        return elemente.OrderBy(e => e.Nume, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
     private async Task ComutaActiv(Guid id)
     {
         await ProdusService.ComutaActivProdusAsync(id);
@@ -421,14 +614,106 @@ else
 
         if (rezultat is { Canceled: false })
         {
-            await ProdusService.StergeProdusAsync(id);
+            try
+            {
+                await ProdusService.StergeProdusAsync(id);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Snackbar.Add(ex.Message, Severity.Warning);
+            }
             await IncarcaProduse();
         }
     }
 
-    private void FiltreazaDupaCategorie(CategorieProdus categorie)
+    /// <summary>Plăcile și cantul se grupează pe grosime, fronturile pe vopsit/infoliat, restul pe subcategorie.</summary>
+    private static string TitluSubgrup(ProdusDto p, FormularProdus formular) => formular switch
     {
-        _filtruCategorie = _filtruCategorie == categorie ? null : categorie;
+        FormularProdus.Placa or FormularProdus.Cant => p.GrosimeMm is > 0 ? $"{p.GrosimeMm:0.#} mm" : FaraSubcategorie,
+        FormularProdus.FrontMdf => p.TehnicaMdf switch
+        {
+            TehnicaMdf.Vopsit => "Vopsit",
+            TehnicaMdf.Infoliat => "Infoliat",
+            _ => FaraSubcategorie
+        },
+        _ => string.IsNullOrWhiteSpace(p.Subcategorie) ? FaraSubcategorie : p.Subcategorie!.Trim()
+    };
+
+    private static string DetaliiProdus(ProdusDto p)
+    {
+        var parti = new List<string>();
+        if (p.LungimeFoaieMm is > 0 && p.LatimeFoaieMm is > 0) parti.Add($"{p.LungimeFoaieMm:0}×{p.LatimeFoaieMm:0}");
+        if (p.UM == UnitateMasura.MetruPatrat && p.GrosimeMm is > 0) parti.Add($"{p.GrosimeMm:0.#} mm");
+        if (p.AreFibra) parti.Add("cu fibră");
+        return parti.Count > 0 ? " · " + string.Join(" · ", parti) : "";
+    }
+
+    private void SchimbaFiltruCategorie(Guid? id)
+    {
+        _filtruCategorie = id;
+        if (!EsteFiltruFrontMdf)
+        {
+            _filtruTehnica = null;
+            _filtruFinisaj = null;
+            _filtruModel = null;
+            _filtruGrosime = null;
+        }
+    }
+
+    private CategorieCatalogDto? CategorieFiltrata => _categorii.FirstOrDefault(c => c.Id == _filtruCategorie);
+    private bool EsteFiltruFrontMdf => CategorieFiltrata?.Formular == FormularProdus.FrontMdf;
+
+    private IEnumerable<ProdusDto> ProduseCategorieFiltrata =>
+        (_produse ?? new()).Where(p => p.CategorieCatalogId == _filtruCategorie);
+
+    private IEnumerable<string> ValoriFront(Func<ProdusDto, string?> camp) => ProduseCategorieFiltrata
+        .Select(camp)
+        .Where(v => !string.IsNullOrWhiteSpace(v))
+        .Select(v => v!.Trim())
+        .Distinct(StringComparer.CurrentCultureIgnoreCase)
+        .OrderBy(v => v, StringComparer.CurrentCultureIgnoreCase);
+
+    private IEnumerable<decimal?> GrosimiFront => ProduseCategorieFiltrata
+        .Where(p => p.GrosimeMm is > 0)
+        .Select(p => p.GrosimeMm)
+        .Distinct()
+        .OrderBy(g => g);
+
+    private async Task DeschideDialogCategorie(CategorieCatalogDto? categorie)
+    {
+        var parametri = new DialogParameters { ["CategorieDeEditat"] = categorie };
+        var optiuni = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+        var dialog = await DialogService.ShowAsync<CategorieCatalogDialog>(categorie is null ? "Categorie nouă" : "Editează categoria", parametri, optiuni);
+        var rezultat = await dialog.Result;
+
+        if (rezultat is { Canceled: false })
+        {
+            await IncarcaProduse();
+        }
+    }
+
+    private async Task StergeCategorie(CategorieCatalogDto categorie)
+    {
+        var parametri = new DialogParameters
+        {
+            ["Mesaj"] = $"Ștergi categoria „{categorie.Nume}”?",
+            ["TextConfirmare"] = "Șterge"
+        };
+        var dialog = await DialogService.ShowAsync<ConfirmareDialog>("Șterge categoria", parametri);
+        var rezultat = await dialog.Result;
+        if (rezultat is not { Canceled: false }) return;
+
+        try
+        {
+            await ProdusService.StergeCategorieAsync(categorie.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+            return;
+        }
+        if (_filtruCategorie == categorie.Id) SchimbaFiltruCategorie(null);
+        await IncarcaProduse();
     }
 
     private bool FiltruProduse(ProdusDto p)
@@ -439,12 +724,22 @@ else
             var gasit = p.Nume.Contains(termen, StringComparison.OrdinalIgnoreCase)
                 || p.Cod.Contains(termen, StringComparison.OrdinalIgnoreCase)
                 || (p.Subcategorie?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (p.FurnizorNume?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false);
+                || (p.Familie?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.FurnizorNume?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.Culoare?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.ModelMdf?.Contains(termen, StringComparison.OrdinalIgnoreCase) ?? false);
 
             if (!gasit) return false;
         }
 
-        if (_filtruCategorie.HasValue && p.Categorie != _filtruCategorie.Value) return false;
+        if (_filtruCategorie.HasValue && p.CategorieCatalogId != _filtruCategorie.Value) return false;
+        if (EsteFiltruFrontMdf)
+        {
+            if (_filtruTehnica.HasValue && p.TehnicaMdf != _filtruTehnica) return false;
+            if (!string.IsNullOrWhiteSpace(_filtruFinisaj) && !string.Equals(p.FinisajMdf?.Trim(), _filtruFinisaj, StringComparison.CurrentCultureIgnoreCase)) return false;
+            if (!string.IsNullOrWhiteSpace(_filtruModel) && !string.Equals(p.ModelMdf?.Trim(), _filtruModel, StringComparison.CurrentCultureIgnoreCase)) return false;
+            if (_filtruGrosime.HasValue && p.GrosimeMm != _filtruGrosime) return false;
+        }
         if (_filtruUM.HasValue && p.UM != _filtruUM.Value) return false;
         if (_filtruFurnizorId.HasValue && p.FurnizorId != _filtruFurnizorId.Value) return false;
         if (_filtruActiv.HasValue && p.EsteActiv != _filtruActiv.Value) return false;
@@ -461,7 +756,7 @@ else
     private int TotalFaraPret => _produse?.Count(p => p.PretAchizitie <= 0) ?? 0;
     private int NumarProduseInactive => _produse?.Count(p => !p.EsteActiv) ?? 0;
 
-    private int NumarCategorie(CategorieProdus categorie) => _produse?.Count(p => p.Categorie == categorie) ?? 0;
+    private int NumarCategorie(Guid categorieId) => _produse?.Count(p => p.CategorieCatalogId == categorieId) ?? 0;
 
     private List<ProdusDto> UltimeleActualizari =>
         (_produse ?? new List<ProdusDto>())

@@ -1,3 +1,4 @@
+using EvaWoods.Application.Corpuri;
 using EvaWoods.Domain.Abstractions;
 using EvaWoods.Domain.Materiale;
 using EvaWoods.Domain.Oferte;
@@ -14,6 +15,7 @@ public class OfertaService : IOfertaService
     private readonly ICalculMaterialRepository _calculMaterialRepository;
     private readonly IPiesaRepository _piesaRepository;
     private readonly IProiectRepository _proiectRepository;
+    private readonly ICorpService _corpService;
     private readonly IUnitOfWork _unitOfWork;
 
     public OfertaService(
@@ -22,6 +24,7 @@ public class OfertaService : IOfertaService
         ICalculMaterialRepository calculMaterialRepository,
         IPiesaRepository piesaRepository,
         IProiectRepository proiectRepository,
+        ICorpService corpService,
         IUnitOfWork unitOfWork)
     {
         _linieRepository = linieRepository;
@@ -29,6 +32,7 @@ public class OfertaService : IOfertaService
         _calculMaterialRepository = calculMaterialRepository;
         _piesaRepository = piesaRepository;
         _proiectRepository = proiectRepository;
+        _corpService = corpService;
         _unitOfWork = unitOfWork;
     }
 
@@ -113,7 +117,7 @@ public class OfertaService : IOfertaService
         var linii = (await _linieRepository.ObtineDupaProiectAsync(proiectId, ct)).ToList();
         var ordine = linii.Count > 0 ? linii.Max(l => l.Ordine) + 1 : 0;
 
-        async Task AdaugaLinieSiServiciuAsociat(Produs produsSursa, decimal cantitateCalculata, decimal cantitateOfertata)
+        async Task AdaugaLinieSiServiciuAsociat(Produs produsSursa, decimal cantitateCalculata, decimal cantitateOfertata, string? nota = null)
         {
             var linie = LinieOferta.Creeaza(
                 proiectId: proiectId,
@@ -126,7 +130,8 @@ public class OfertaService : IOfertaService
                 pretCost: produsSursa.PretAchizitie,
                 pretVanzare: produsSursa.PretEfectivCalcul,
                 esteAutomat: true,
-                ordine: ordine++);
+                ordine: ordine++,
+                nota: nota);
 
             await _linieRepository.AdaugaAsync(linie, ct);
 
@@ -158,7 +163,7 @@ public class OfertaService : IOfertaService
 
             var cantitateOfertata = produs.UM == UnitateMasura.Foaie
                 ? calcul.FoiEstimate
-                : Math.Ceiling(calcul.SuprafataPieseM2 * 1.05m * 100m) / 100m;
+                : Math.Ceiling(calcul.SuprafataPieseM2 * 100m) / 100m; // m² exacți ai pieselor (fețe MDF), fără pierdere
 
             var cantitateCalculata = produs.UM == UnitateMasura.Foaie ? calcul.FoiTeoretice : calcul.SuprafataPieseM2;
 
@@ -183,7 +188,65 @@ public class OfertaService : IOfertaService
             await AdaugaLinieSiServiciuAsociat(produsCant, necesarMl, ofertaMl);
         }
 
+        // Din corpuri: balamale, mânere, picioare, blat, soclu din plastic
+        var necesar = await _corpService.ObtineNecesarAsync(proiectId, ct);
+        foreach (var n in necesar)
+        {
+            if (n.Cantitate <= 0) continue;
+
+            if (n.ProdusId.HasValue && produse.TryGetValue(n.ProdusId.Value, out var produsNecesar))
+            {
+                await AdaugaLinieSiServiciuAsociat(produsNecesar, n.Cantitate, n.Cantitate, n.Nota);
+            }
+            else
+            {
+                // Produsul nu e ales pe mobilă: linia rămâne în ofertă, cu avertisment și preț 0.
+                var categorie = n.Tip is TipComponenta.Blat or TipComponenta.SocluPlastic
+                    ? CategorieProdus.Materiale
+                    : CategorieProdus.Feronerie;
+
+                var linieLipsa = LinieOferta.Creeaza(
+                    proiectId: proiectId,
+                    produsId: null,
+                    descriere: n.Descriere,
+                    categorie: categorie,
+                    um: UnitateMasura.Bucata,
+                    cantitateCalculata: n.Cantitate,
+                    cantitateOfertata: n.Cantitate,
+                    pretCost: 0,
+                    pretVanzare: 0,
+                    esteAutomat: true,
+                    ordine: ordine++,
+                    nota: "Produs lipsă: alege modelul în Setări mobilă.");
+
+                await _linieRepository.AdaugaAsync(linieLipsa, ct);
+            }
+        }
+
         await _unitOfWork.SalveazaAsync(ct);
+    }
+
+    public async Task<int> ActualizeazaPreturileAsync(Guid proiectId, CancellationToken ct = default)
+    {
+        var linii = await _linieRepository.ObtineDupaProiectAsync(proiectId, ct);
+        var produse = (await _produsRepository.ObtineToateAsync(ct)).ToDictionary(p => p.Id);
+
+        var actualizate = 0;
+        foreach (var linie in linii)
+        {
+            if (!linie.ProdusId.HasValue || !produse.TryGetValue(linie.ProdusId.Value, out var produs)) continue;
+            if (linie.PretVanzareSnapshot == produs.PretEfectivCalcul && linie.PretCostSnapshot == produs.PretAchizitie) continue;
+
+            linie.ActualizeazaPreturi(produs.PretAchizitie, produs.PretEfectivCalcul);
+            actualizate++;
+        }
+
+        if (actualizate > 0)
+        {
+            await _unitOfWork.SalveazaAsync(ct);
+        }
+
+        return actualizate;
     }
 
     public async Task<RezumatOfertaDto> ObtineRezumatAsync(Guid proiectId, CancellationToken ct = default)

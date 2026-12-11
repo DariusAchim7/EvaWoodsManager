@@ -5,17 +5,55 @@
 <MudDialog>
     <DialogContent>
         <MudForm @ref="_form" Model="_model">
-            <MudTextField @bind-Value="_model.Nume" Label="Nume" Required="true" RequiredError="Numele este obligatoriu." />
-            <MudTextField @bind-Value="_model.Telefon" Label="Telefon" Required="true" RequiredError="Telefonul este obligatoriu." Class="mt-3" />
-            <MudTextField @bind-Value="_model.Email" Label="Email" Class="mt-3" />
-            <MudTextField @bind-Value="_model.Localitate" Label="Localitate" Required="true" RequiredError="Localitatea este obligatorie." Class="mt-3" />
-            <MudTextField @bind-Value="_model.Judet" Label="Județ" Class="mt-3" />
-            <MudSelect T="StatusClient" @bind-Value="_model.Status" Label="Status" Class="mt-3">
-                <MudSelectItem T="StatusClient" Value="StatusClient.Prospect">Prospect</MudSelectItem>
-                <MudSelectItem T="StatusClient" Value="StatusClient.Activ">Activ</MudSelectItem>
-                <MudSelectItem T="StatusClient" Value="StatusClient.Inactiv">Inactiv</MudSelectItem>
-            </MudSelect>
+            <MudGrid Spacing="2">
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_model.Nume" @bind-Value:after="VerificaDuplicat" Label="Nume" AutoFocus="true"
+                                  Required="true" RequiredError="Numele este obligatoriu." Immediate="false" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.Telefon" @bind-Value:after="VerificaDuplicat" Label="Telefon"
+                                  InputType="InputType.Telephone" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Phone" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.Email" Label="Email" InputType="InputType.Email"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Email"
+                                  Validation="@(new Func<string?, string?>(ValideazaEmail))" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.Localitate" Label="Localitate" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_model.Judet" Label="Județ" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="StatusClient" @bind-Value="_model.Status" Label="Status">
+                        <MudSelectItem T="StatusClient" Value="StatusClient.Prospect">Prospect</MudSelectItem>
+                        <MudSelectItem T="StatusClient" Value="StatusClient.Activ">Activ</MudSelectItem>
+                        <MudSelectItem T="StatusClient" Value="StatusClient.Inactiv">Inactiv</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                @if (ClientDeEditat is null)
+                {
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_model.Nota" Label="Notă (opțional)" Lines="3" AutoGrow="true"
+                                      Placeholder="ex. vrea bucătărie în L, revine după măsurători" />
+                    </MudItem>
+                }
+            </MudGrid>
         </MudForm>
+
+        @if (_duplicat is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
+                Există deja un client asemănător: <b>@_duplicat.Nume</b>@(string.IsNullOrWhiteSpace(_duplicat.Telefon) ? "" : $", {_duplicat.Telefon}")@(string.IsNullOrWhiteSpace(_duplicat.Localitate) ? "" : $", {_duplicat.Localitate}").
+                Verifică să nu-l adaugi de două ori.
+            </MudAlert>
+        }
+
+        @if (_eroare is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_eroare</MudAlert>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Anuleaza">Anulează</MudButton>
@@ -29,11 +67,17 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public ClientDto? ClientDeEditat { get; set; }
 
+    /// <summary>Județul cu care pornește un client nou; se poate schimba.</summary>
+    private const string JudetImplicit = "Sibiu";
+
     private MudForm _form = default!;
     private bool _seSalveaza;
+    private string? _eroare;
+    private ClientDto? _duplicat;
+    private List<ClientDto> _clienti = new();
     private readonly ModelClient _model = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         if (ClientDeEditat is not null)
         {
@@ -44,39 +88,77 @@
             _model.Judet = ClientDeEditat.Judet;
             _model.Status = ClientDeEditat.Status;
         }
+        else
+        {
+            _model.Judet = JudetImplicit;
+        }
+
+        _clienti = (await ClientService.ObtineListaClientiAsync()).ToList();
+    }
+
+    private static string? ValideazaEmail(string? email) =>
+        string.IsNullOrWhiteSpace(email) || (email.Contains('@') && email.Contains('.'))
+            ? null
+            : "Adresa de email nu pare corectă.";
+
+    private static string DoarCifre(string? text) => new((text ?? "").Where(char.IsDigit).ToArray());
+
+    /// <summary>Avertizează dacă există deja un client cu același telefon sau același nume.</summary>
+    private void VerificaDuplicat()
+    {
+        var telefon = DoarCifre(_model.Telefon);
+        var nume = _model.Nume.Trim();
+
+        _duplicat = _clienti
+            .Where(c => c.Id != ClientDeEditat?.Id)
+            .FirstOrDefault(c =>
+                (telefon.Length >= 6 && DoarCifre(c.Telefon) == telefon) ||
+                (nume.Length > 0 && string.Equals(c.Nume.Trim(), nume, StringComparison.CurrentCultureIgnoreCase)));
     }
 
     private async Task Salveaza()
     {
+        _eroare = null;
         await _form.Validate();
         if (!_form.IsValid) return;
 
         _seSalveaza = true;
 
-        if (ClientDeEditat is not null)
+        try
         {
-            await ClientService.ActualizeazaClientAsync(new ActualizeazaClientRequest(
-                Id: ClientDeEditat.Id,
-                Nume: _model.Nume,
-                Telefon: _model.Telefon,
-                Localitate: _model.Localitate,
-                Email: _model.Email,
-                Judet: _model.Judet,
-                Status: _model.Status));
-        }
-        else
-        {
-            await ClientService.CreeazaClientAsync(new CreeazaClientRequest(
-                Nume: _model.Nume,
-                Telefon: _model.Telefon,
-                Localitate: _model.Localitate,
-                Email: _model.Email,
-                Judet: _model.Judet,
-                Status: _model.Status));
-        }
+            if (ClientDeEditat is not null)
+            {
+                await ClientService.ActualizeazaClientAsync(new ActualizeazaClientRequest(
+                    Id: ClientDeEditat.Id,
+                    Nume: _model.Nume,
+                    Telefon: _model.Telefon,
+                    Localitate: _model.Localitate,
+                    Email: _model.Email,
+                    Judet: _model.Judet,
+                    Status: _model.Status));
+            }
+            else
+            {
+                await ClientService.CreeazaClientAsync(new CreeazaClientRequest(
+                    Nume: _model.Nume,
+                    Telefon: _model.Telefon,
+                    Localitate: _model.Localitate,
+                    Email: _model.Email,
+                    Judet: _model.Judet,
+                    Status: _model.Status,
+                    Nota: _model.Nota));
+            }
 
-        _seSalveaza = false;
-        MudDialog.Close(DialogResult.Ok(true));
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch (ArgumentException ex)
+        {
+            _eroare = ex.Message;
+        }
+        finally
+        {
+            _seSalveaza = false;
+        }
     }
 
     private void Anuleaza() => MudDialog.Cancel();
@@ -84,10 +166,11 @@
     private class ModelClient
     {
         public string Nume { get; set; } = string.Empty;
-        public string Telefon { get; set; } = string.Empty;
+        public string? Telefon { get; set; }
         public string? Email { get; set; }
-        public string Localitate { get; set; } = string.Empty;
+        public string? Localitate { get; set; }
         public string? Judet { get; set; }
         public StatusClient Status { get; set; } = StatusClient.Prospect;
+        public string? Nota { get; set; }
     }
 }

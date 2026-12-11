@@ -7,6 +7,12 @@
 
 <MudDialog>
     <DialogContent>
+        @if (PiesaDeEditat.EsteGenerata)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                Piesă generată din corp. După ce o modifici, regenerarea corpului nu o mai înlocuiește.
+            </MudAlert>
+        }
         <MudGrid>
             <MudItem xs="4">
                 <MudNumericField T="decimal?" @bind-Value="_model.Lungime" Label="Lungime (mm)" Min="0m" Required="true" />
@@ -46,12 +52,17 @@
                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">Grosime @MaterialSelectat.GrosimeMm.Value.ToString("0.##") mm</MudChip>
                 }
                 <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
-                    @(MaterialSelectat.PermiteRotire ? "Rotire permisă" : "Fără rotire")
-                </MudChip>
-                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">
                     @(MaterialSelectat.AreFibra ? "Cu fibră — pe lungimea piesei" : "Fără fibră")
                 </MudChip>
             </MudStack>
+        }
+
+        <MudCheckBox T="bool" @bind-Value="_model.PermiteRotire" Label="Poate fi rotită" Class="mt-1" />
+        @if (_model.PermiteRotire && (MaterialSelectat?.AreFibra ?? false))
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mb-1">
+                Atenție: materialul are fibră. Rotind piesa, fibra ajunge pe lățime.
+            </MudText>
         }
 
         <MudGrid Class="mt-1">
@@ -124,6 +135,7 @@
         _model.TotalCantPatrat = PiesaDeEditat.CantLaturiLungi + PiesaDeEditat.CantLaturiScurte;
         _model.MaterialCantId = PiesaDeEditat.MaterialCantProdusId;
         _model.Observatii = PiesaDeEditat.Observatii;
+        _model.PermiteRotire = PiesaDeEditat.PermiteRotire;
     }
 
     private async Task Salveaza()
@@ -144,11 +156,11 @@
             scurte = _model.CantScurte;
         }
 
-        // Grosimea, rotirea și fibra vin din material.
+        // Grosimea și fibra vin din material; rotirea vine din bifa piesei.
         // Dacă piesa nu are material (piese vechi), păstrăm valorile existente.
         var material = MaterialSelectat;
         var grosime = material is not null ? material.GrosimeMm : PiesaDeEditat.GrosimeMm;
-        var permiteRotire = material is not null ? material.PermiteRotire : PiesaDeEditat.PermiteRotire;
+        var permiteRotire = _model.PermiteRotire;
         var fibra = material is not null
             ? (material.AreFibra ? DirectieFibra.Verticala : DirectieFibra.Fara)
             : PiesaDeEditat.DirectieFibra;
@@ -186,5 +198,6 @@
         public int TotalCantPatrat { get; set; }
         public Guid? MaterialCantId { get; set; }
         public string? Observatii { get; set; }
+        public bool PermiteRotire { get; set; }
     }
 }

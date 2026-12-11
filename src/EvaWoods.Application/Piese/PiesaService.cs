@@ -68,6 +68,7 @@ public class PiesaService : IPiesaService
     }
 
     private static bool EstePiesaIdentica(Piesa piesa, CreeazaPiesaRequest request) =>
+        !piesa.EsteGenerata &&
         piesa.LungimeMm == request.LungimeMm &&
         piesa.LatimeMm == request.LatimeMm &&
         piesa.MaterialProdusId == request.MaterialProdusId &&
@@ -104,7 +105,10 @@ public class PiesaService : IPiesaService
             p.PermiteRotire,
             p.Observatii,
             p.TotalCantMl,
-            p.SuprafataM2)).ToList();
+            p.SuprafataM2,
+            p.Rol,
+            p.EsteGenerata,
+            p.ModificataManual)).ToList();
     }
 
     private async Task InvalideazaCalculele(Guid proiectId, CancellationToken ct)
@@ -123,7 +127,7 @@ public class PiesaService : IPiesaService
         var grupuri = piese.GroupBy(p => (
             p.LungimeMm, p.LatimeMm, p.MaterialProdusId, p.CorpId,
             p.CantLaturiLungi, p.CantLaturiScurte, p.MaterialCantProdusId,
-            p.DirectieFibra, p.GrosimeMm, p.PermiteRotire));
+            p.DirectieFibra, p.GrosimeMm, p.PermiteRotire, p.EsteGenerata));
 
         var numarCombinat = 0;
 

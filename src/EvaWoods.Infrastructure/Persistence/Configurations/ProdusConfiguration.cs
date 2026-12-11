@@ -27,6 +27,14 @@ public class ProdusConfiguration : IEntityTypeConfiguration<Produs>
         builder.Property(p => p.LatimeFoaieMm).HasColumnType("numeric(10,2)");
         builder.Property(p => p.GrosimeMm).HasColumnType("numeric(6,2)");
         builder.Property(p => p.KerfMm).HasColumnType("numeric(5,2)");
+        builder.Property(p => p.TipComponenta).HasConversion<string>().HasMaxLength(30);
+        builder.Property(p => p.FinisajMdf).HasMaxLength(60);
+        builder.Property(p => p.Culoare).HasMaxLength(100);
+        builder.HasOne<CategorieCatalog>().WithMany().HasForeignKey(p => p.CategorieCatalogId).OnDelete(DeleteBehavior.SetNull);
+        builder.Property(p => p.TehnicaMdf).HasConversion<string>().HasMaxLength(20);
+        builder.Property(p => p.ModelMdf).HasMaxLength(60);
+        builder.Property(p => p.SpecificatieMm).HasColumnType("numeric(10,2)");
+        builder.Property(p => p.Familie).HasMaxLength(200);
 
         builder.HasOne<Furnizor>()
             .WithMany()

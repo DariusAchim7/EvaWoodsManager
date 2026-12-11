@@ -7,116 +7,193 @@
 
 <MudDialog>
     <DialogContent>
-        <MudForm @ref="_form" Model="_model">
-            <MudTextField @bind-Value="_model.Nume" Label="Nume produs" Required="true" RequiredError="Numele este obligatoriu." />
-
-            <MudGrid Class="mt-1">
-                <MudItem xs="6">
-                    <MudSelect T="CategorieProdus" @bind-Value="_model.Categorie" Label="Categorie" Required="true">
-                        <MudSelectItem T="CategorieProdus" Value="CategorieProdus.Materiale">Materiale</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus" Value="CategorieProdus.Consumabile">Consumabile</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus" Value="CategorieProdus.Feronerie">Feronerie</MudSelectItem>
-                        <MudSelectItem T="CategorieProdus" Value="CategorieProdus.Servicii">Servicii</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="6">
-                    <MudTextField @bind-Value="_model.Subcategorie" Label="Subcategorie (opțional)" />
-                </MudItem>
-            </MudGrid>
-
-            <MudGrid Class="mt-1">
-                <MudItem xs="6">
-                    <MudSelect T="UnitateMasura" @bind-Value="_model.UM" Label="Unitate de măsură" Required="true">
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Bucata">Bucată</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Set">Set</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Foaie">Foaie</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.MetruLiniar">Metru liniar</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.MetruPatrat">Metru pătrat</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Kilogram">Kilogram</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Litru">Litru</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Ora">Oră</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Zi">Zi</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Lucrare">Lucrare</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Transport">Transport</MudSelectItem>
-                        <MudSelectItem T="UnitateMasura" Value="UnitateMasura.Procent">Procent</MudSelectItem>
-                    </MudSelect>
-                </MudItem>
-                <MudItem xs="6">
-                    <MudSelect T="Guid?" @bind-Value="_model.FurnizorId" Label="Furnizor (opțional)" Clearable="true">
-                        @if (_furnizori is not null)
+        <MudForm @ref="_form">
+            @* ---------- Categorie ---------- *@
+            <MudGrid>
+                <MudItem xs="12" sm="8">
+                    <MudSelect T="Guid?" Value="_categorieId" ValueChanged="SchimbaCategoria" Label="Categorie"
+                               Disabled="@(FamilieSablon is not null)" Required="true" RequiredError="Alege categoria.">
+                        @foreach (var c in _categorii)
                         {
-                            @foreach (var furnizor in _furnizori)
-                            {
-                                <MudSelectItem T="Guid?" Value="furnizor.Id">@furnizor.Nume</MudSelectItem>
-                            }
+                            <MudSelectItem T="Guid?" Value="c.Id">@c.Nume</MudSelectItem>
                         }
                     </MudSelect>
-                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="DeschideDialogAdaugaFurnizor">
-                        + Adaugă furnizor
-                    </MudButton>
                 </MudItem>
+                @if (FamilieSablon is null)
+                {
+                    <MudItem xs="12" sm="4" Class="d-flex align-end">
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                                   OnClick="@(() => _arataCategorieNoua = !_arataCategorieNoua)">Categorie nouă</MudButton>
+                    </MudItem>
+                }
             </MudGrid>
 
-            <MudGrid Class="mt-1">
-                <MudItem xs="4">
-                    <MudNumericField @bind-Value="_model.PretAchizitie" Label="Preț achiziție (lei)" Min="0m" Required="true" />
-                </MudItem>
-                <MudItem xs="4">
-                    <MudNumericField @bind-Value="_model.PretCalcul" Label="Preț calcul (opțional)" Min="0m" />
-                </MudItem>
-                <MudItem xs="4">
-                    <MudNumericField @bind-Value="_model.ProcentTva" Label="TVA %" Min="0m" />
-                </MudItem>
-            </MudGrid>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                Dacă nu completezi „Preț calcul", se folosește automat prețul de achiziție în deviz.
-            </MudText>
-
-            @if (_model.Categorie == CategorieProdus.Materiale)
+            @if (_arataCategorieNoua)
             {
-                <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Detalii foaie (pentru calculul de debitare)</MudText>
-                <MudGrid>
-                    <MudItem xs="4">
-                        <MudNumericField @bind-Value="_model.LungimeFoaieMm" Label="Lungime (mm)" Min="0m" />
-                    </MudItem>
-                    <MudItem xs="4">
-                        <MudNumericField @bind-Value="_model.LatimeFoaieMm" Label="Lățime (mm)" Min="0m" />
-                    </MudItem>
-                    <MudItem xs="4">
-                        <MudNumericField @bind-Value="_model.GrosimeMm" Label="Grosime (mm)" Min="0m" />
-                    </MudItem>
-                </MudGrid>
-                <MudGrid Class="mt-1">
-                    <MudItem xs="6">
-                        <MudNumericField @bind-Value="_model.KerfMm" Label="Kerf / tăietură (mm)" Min="0m" />
-                    </MudItem>
-                    <MudItem xs="6" Class="d-flex align-center">
-                        <MudCheckBox T="bool" @bind-Value="_model.PermiteRotire" Label="Permite rotire piese 90°" />
-                    </MudItem>
-                    <MudItem xs="6" Class="d-flex align-center">
-                        <MudCheckBox T="bool" @bind-Value="_model.AreFibra" Label="Are fibră (pe lungime)" />
-                    </MudItem>
-                </MudGrid>
-            }
-            @if (_model.Categorie == CategorieProdus.Materiale || _model.Categorie == CategorieProdus.Consumabile)
-            {
-                <MudSelect T="Guid?" @bind-Value="_model.ServiciuAsociatId" Label="Serviciu asociat (opțional)" Clearable="true" Class="mt-3">
-                    @foreach (var serviciu in _servicii)
-                    {
-                        <MudSelectItem T="Guid?" Value="serviciu.Id">@serviciu.Nume</MudSelectItem>
-                    }
-                </MudSelect>
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                    La sincronizarea materialelor, acest serviciu se adaugă automat în Calcul preț, cu aceeași cantitate.
-                </MudText>
+                <MudPaper Class="pa-3 mt-2" Elevation="0" Style="border: 1px dashed var(--mud-palette-lines-default); border-radius: 8px;">
+                    <MudGrid>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_numeCategorieNoua" Label="Nume categorie" Placeholder="ex.: Soclu, Plintă de apă, Picioare" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudSelect T="FormularProdus" @bind-Value="_formularCategorieNoua" Label="Se completează ca">
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.Simplu">Produs simplu (nume, UM, preț)</MudSelectItem>
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.Feronerie">Feronerie (cu variante pe lungime)</MudSelectItem>
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.Placa">Placă (foaie, ca PAL / MDF)</MudSelectItem>
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.FrontMdf">Front MDF (m²)</MudSelectItem>
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.Cant">Cant (ml)</MudSelectItem>
+                                <MudSelectItem T="FormularProdus" Value="FormularProdus.Serviciu">Serviciu</MudSelectItem>
+                            </MudSelect>
+                        </MudItem>
+                    </MudGrid>
+                    <div class="d-flex justify-end gap-2 mt-2">
+                        <MudButton Size="Size.Small" OnClick="@(() => _arataCategorieNoua = false)">Renunță</MudButton>
+                        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="CreeazaCategoria">Creează categoria</MudButton>
+                    </div>
+                </MudPaper>
             }
 
-            <MudTextField @bind-Value="_model.Observatii" Label="Observații (opțional)" Lines="2" Class="mt-3" />
+            @if (_categorie is not null)
+            {
+                switch (Formular)
+                {
+                    case FormularProdus.Placa:
+                        @* ---------- PAL / MDF ---------- *@
+                        <MudTextField @bind-Value="_m.Nume" Label="Nume" Class="mt-3" Required="true" RequiredError="Numele este obligatoriu."
+                                      Placeholder="ex.: PAL Egger W1000 ST9 alb" />
+                        <MudGrid Class="mt-1">
+                            <MudItem xs="4">
+                                <MudNumericField @bind-Value="_m.LungimeFoaieMm" Label="Lungime foaie (mm)" Min="0m" Required="true" RequiredError="Obligatoriu." />
+                            </MudItem>
+                            <MudItem xs="4">
+                                <MudNumericField @bind-Value="_m.LatimeFoaieMm" Label="Lățime foaie (mm)" Min="0m" Required="true" RequiredError="Obligatoriu." />
+                            </MudItem>
+                            <MudItem xs="4">
+                                <MudNumericField @bind-Value="_m.GrosimeMm" Label="Grosime (mm)" Min="0m" />
+                            </MudItem>
+                        </MudGrid>
+                        <MudCheckBox T="bool" @bind-Value="_m.AreFibra" Label="Are fibră (pe lungime)" Class="mt-1" />
+                        @Preturi("lei / foaie")
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                            Unitate: foaie · Serviciu de debitare: @(NumeServiciu(_categorie.ServiciuAsociatId) ?? "nesetat pe categorie")
+                        </MudText>
+                        break;
+
+                    case FormularProdus.FrontMdf:
+                        @* ---------- Front MDF ---------- *@
+                        <MudRadioGroup T="TehnicaMdf?" @bind-Value="_m.TehnicaMdf" Class="mt-3">
+                            <MudRadio T="TehnicaMdf?" Value="@((TehnicaMdf?)TehnicaMdf.Vopsit)" Color="Color.Primary">Vopsit</MudRadio>
+                            <MudRadio T="TehnicaMdf?" Value="@((TehnicaMdf?)TehnicaMdf.Infoliat)" Color="Color.Primary">Infoliat</MudRadio>
+                        </MudRadioGroup>
+
+                        <MudTextField @bind-Value="_m.Culoare" Label="Culoare" Placeholder="ex.: Bej nisip, Verde forest" Immediate="true" />
+                        @(Sugestii(_sugestiiCuloare, v => _m.Culoare = v))
+
+                        <MudTextField @bind-Value="_m.FinisajMdf" Label="Finisaj" Placeholder="ex.: Ultra mat perlat" Immediate="true" Class="mt-2" />
+                        @(Sugestii(_sugestiiFinisaj, v => _m.FinisajMdf = v))
+
+                        <MudGrid Class="mt-1">
+                            <MudItem xs="8">
+                                <MudTextField @bind-Value="_m.ModelMdf" Label="Model / frezare" Placeholder="ex.: Cant R2, A356/R3" Immediate="true" />
+                            </MudItem>
+                            <MudItem xs="4">
+                                <MudNumericField @bind-Value="_m.GrosimeMm" Label="Grosime (mm)" Min="0m" />
+                            </MudItem>
+                        </MudGrid>
+                        @(Sugestii(_sugestiiModel, v => _m.ModelMdf = v))
+
+                        <MudTextField @bind-Value="_m.Nume" Label="Nume" Class="mt-2" Placeholder="@NumeFrontGenerat()"
+                                      HelperText="Gol = se formează din culoare, finisaj și model." />
+                        @Preturi("lei / m²")
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block">
+                            Se calculează la m² exact, fără debitare și fără cant.
+                        </MudText>
+                        break;
+
+                    case FormularProdus.Cant:
+                        @* ---------- Cant ---------- *@
+                        <MudTextField @bind-Value="_m.Nume" Label="Nume" Class="mt-3" Required="true" RequiredError="Numele este obligatoriu."
+                                      Placeholder="ex.: Cant ABS 2 mm alb" />
+                        <MudGrid Class="mt-1">
+                            <MudItem xs="6">
+                                <MudNumericField @bind-Value="_m.GrosimeMm" Label="Grosime (mm)" Min="0m" />
+                            </MudItem>
+                        </MudGrid>
+                        @Preturi("lei / ml")
+                        break;
+
+                    default:
+                        @* ---------- Feronerie, servicii, categorii simple ---------- *@
+                        @if (FamilieSablon is not null)
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="mt-3">Familie: @_m.Familie</MudText>
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                                Numele variantei se formează din familie și lungime, ex.: „@(_m.Familie) 350 mm”.
+                            </MudText>
+                        }
+                        else
+                        {
+                            <MudTextField @bind-Value="_m.Nume" Label="@(_m.ArVariante ? "Nume familie (ex.: Glisieră cu bile)" : "Nume")" Class="mt-3"
+                                          Required="true" RequiredError="Numele este obligatoriu." />
+                        }
+
+                        @if (Formular != FormularProdus.Serviciu)
+                        {
+                            @if (ProdusDeEditat is null && FamilieSablon is null)
+                            {
+                                <MudCheckBox T="bool" @bind-Value="_m.ArVariante" Class="mt-1"
+                                             Label="Produs cu variante pe lungime (glisiere, kituri de sertar etc.)" />
+                            }
+                            else if (ProdusDeEditat is not null)
+                            {
+                                <MudTextField @bind-Value="_m.Familie" Label="Familie (opțional)" Class="mt-1"
+                                              HelperText="Produsele cu aceeași familie apar grupate ca variante." />
+                            }
+                        }
+
+                        <MudGrid Class="mt-1">
+                            <MudItem xs="6">
+                                <MudSelect T="UnitateMasura" @bind-Value="_m.UM" Label="Unitate de măsură" Disabled="@(FamilieSablon is not null)">
+                                    @foreach (var um in UnitatiPermise)
+                                    {
+                                        <MudSelectItem T="UnitateMasura" Value="um">@NumeUm(um)</MudSelectItem>
+                                    }
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="6">
+                                <MudTextField @bind-Value="_m.Subcategorie" Label="Subcategorie (opțional)" Disabled="@(FamilieSablon is not null)" />
+                            </MudItem>
+                        </MudGrid>
+
+                        @if (!_m.ArVariante)
+                        {
+                            @Preturi(null)
+                        }
+                        else
+                        {
+                            @Furnizor()
+                            @Variante()
+                        }
+
+                        @if (Formular != FormularProdus.Serviciu)
+                        {
+                            @RolInMobila()
+                        }
+                        break;
+                }
+
+                <MudTextField @bind-Value="_m.Observatii" Label="Observații (opțional)" Lines="2" Class="mt-3" />
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_eroare))
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@_eroare</MudAlert>
+            }
         </MudForm>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Anuleaza">Anulează</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza" Disabled="_seSalveaza">Salvează</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Salveaza" Disabled="@(_seSalveaza || _categorie is null)">Salvează</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -124,40 +201,281 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public ProdusDto? ProdusDeEditat { get; set; }
 
+    /// <summary>Dacă e setat, dialogul adaugă o variantă nouă în familia acestui produs.</summary>
+    [Parameter] public ProdusDto? FamilieSablon { get; set; }
+
+    /// <summary>Categoria preselectată la adăugare (de ex. cea filtrată în pagina Produse).</summary>
+    [Parameter] public Guid? CategorieInitiala { get; set; }
+
+    private static readonly string[] FinisajeImplicite = { "Mat", "Ultra mat", "Ultra mat perlat", "Lucios", "High gloss 3D", "Antique" };
+    private static readonly string[] ModeleImplicite = { "Cant R2", "Cant R3", "Cant R6", "A356/R3", "A34/R3" };
+
     private MudForm _form = default!;
     private bool _seSalveaza;
-    private List<FurnizorDto>? _furnizori;
-    private readonly ModelProdus _model = new();
+    private string? _eroare;
+    private readonly ModelProdus _m = new();
+
+    private List<CategorieCatalogDto> _categorii = new();
+    private Guid? _categorieId;
+    private CategorieCatalogDto? _categorie;
+    private List<FurnizorDto> _furnizori = new();
     private List<ProdusDto> _servicii = new();
+    private List<string> _sugestiiFinisaj = new();
+    private List<string> _sugestiiModel = new();
+    private List<string> _sugestiiCuloare = new();
+
+    private bool _arataCategorieNoua;
+    private string? _numeCategorieNoua;
+    private FormularProdus _formularCategorieNoua = FormularProdus.Simplu;
+
+    private decimal? _de;
+    private decimal? _pana;
+    private decimal? _pas = 50m;
+    private readonly List<RandVarianta> _variante = new();
+
+    private FormularProdus Formular => _categorie?.Formular ?? FormularProdus.Simplu;
+
+    private IEnumerable<UnitateMasura> UnitatiPermise => Formular == FormularProdus.Serviciu
+        ? new[] { UnitateMasura.Foaie, UnitateMasura.MetruLiniar, UnitateMasura.MetruPatrat, UnitateMasura.Bucata, UnitateMasura.Ora, UnitateMasura.Zi, UnitateMasura.Lucrare, UnitateMasura.Transport, UnitateMasura.Procent }
+        : new[] { UnitateMasura.Bucata, UnitateMasura.Set, UnitateMasura.MetruLiniar, UnitateMasura.MetruPatrat, UnitateMasura.Kilogram, UnitateMasura.Litru };
 
     protected override async Task OnInitializedAsync()
     {
+        _categorii = (await ProdusService.ObtineCategoriiAsync()).ToList();
         _furnizori = (await CheltuialaService.ObtineFurnizoriAsync()).ToList();
-        _servicii = (await ProdusService.ObtineToateProduseleAsync())
-            .Where(p => p.EsteActiv && p.Categorie == CategorieProdus.Servicii)
-            .OrderBy(p => p.Nume)
-            .ToList();
 
-        if (ProdusDeEditat is not null)
+        var produse = await ProdusService.ObtineToateProduseleAsync();
+        _servicii = produse.Where(p => p.Categorie == CategorieProdus.Servicii).ToList();
+
+        var fronturi = produse.Where(p => p.UM == UnitateMasura.MetruPatrat && p.Categorie == CategorieProdus.Materiale).ToList();
+        _sugestiiFinisaj = Unice(FinisajeImplicite.Concat(fronturi.Select(p => p.FinisajMdf)));
+        _sugestiiModel = Unice(ModeleImplicite.Concat(fronturi.Select(p => p.ModelMdf)));
+        _sugestiiCuloare = Unice(fronturi.Select(p => p.Culoare)).Take(12).ToList();
+
+        var sursa = ProdusDeEditat ?? FamilieSablon;
+        if (sursa is not null)
         {
-            _model.Nume = ProdusDeEditat.Nume;
-            _model.Categorie = ProdusDeEditat.Categorie;
-            _model.Subcategorie = ProdusDeEditat.Subcategorie;
-            _model.UM = ProdusDeEditat.UM;
-            _model.PretAchizitie = ProdusDeEditat.PretAchizitie;
-            _model.PretCalcul = ProdusDeEditat.PretCalcul;
-            _model.ProcentTva = ProdusDeEditat.ProcentTva;
-            _model.FurnizorId = ProdusDeEditat.FurnizorId;
-            _model.Observatii = ProdusDeEditat.Observatii;
-            _model.LungimeFoaieMm = ProdusDeEditat.LungimeFoaieMm;
-            _model.LatimeFoaieMm = ProdusDeEditat.LatimeFoaieMm;
-            _model.GrosimeMm = ProdusDeEditat.GrosimeMm;
-            _model.PermiteRotire = ProdusDeEditat.PermiteRotire;
-            _model.AreFibra = ProdusDeEditat.AreFibra;
-            _model.KerfMm = ProdusDeEditat.KerfMm ?? 4m;
-            _model.ServiciuAsociatId = ProdusDeEditat.ServiciuAsociatId;
+            _m.Nume = sursa.Nume;
+            _m.Subcategorie = sursa.Subcategorie;
+            _m.UM = sursa.UM;
+            _m.PretAchizitie = sursa.PretAchizitie;
+            _m.PretCalcul = sursa.PretCalcul;
+            _m.ProcentTva = sursa.ProcentTva;
+            _m.FurnizorId = sursa.FurnizorId;
+            _m.Observatii = sursa.Observatii;
+            _m.LungimeFoaieMm = sursa.LungimeFoaieMm;
+            _m.LatimeFoaieMm = sursa.LatimeFoaieMm;
+            _m.GrosimeMm = sursa.GrosimeMm;
+            _m.AreFibra = sursa.AreFibra;
+            _m.KerfMm = sursa.KerfMm;
+            _m.ServiciuAsociatId = sursa.ServiciuAsociatId;
+            _m.TipComponenta = sursa.TipComponenta;
+            _m.SpecificatieMm = sursa.SpecificatieMm;
+            _m.Familie = sursa.Familie;
+            _m.TehnicaMdf = sursa.TehnicaMdf;
+            _m.Culoare = sursa.Culoare;
+            _m.FinisajMdf = sursa.FinisajMdf;
+            _m.ModelMdf = sursa.ModelMdf;
+            _categorieId = sursa.CategorieCatalogId;
+        }
+
+        if (FamilieSablon is not null)
+        {
+            _m.Nume = FamilieSablon.Familie ?? FamilieSablon.Nume;
+            _m.PretAchizitie = 0m;
+            _m.PretCalcul = null;
+            _m.SpecificatieMm = null;
+            _m.Observatii = null;
+        }
+
+        _categorieId ??= CategorieInitiala ?? _categorii.FirstOrDefault()?.Id;
+        _categorie = _categorii.FirstOrDefault(c => c.Id == _categorieId);
+
+        // Un front al cărui nume e cel generat rămâne gol, ca să se refacă dacă schimbi culoarea sau modelul.
+        if (_categorie?.Formular == FormularProdus.FrontMdf && _m.Nume == NumeFrontGenerat())
+            _m.Nume = string.Empty;
+    }
+
+    private static List<string> Unice(IEnumerable<string?> valori) => valori
+        .Where(v => !string.IsNullOrWhiteSpace(v))
+        .Select(v => v!.Trim())
+        .Distinct(StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+
+    private void SchimbaCategoria(Guid? id)
+    {
+        _categorieId = id;
+        _categorie = _categorii.FirstOrDefault(c => c.Id == id);
+        _eroare = null;
+
+        if (_categorie is null) return;
+        if (_categorie.Formular is FormularProdus.Serviciu or FormularProdus.Simplu or FormularProdus.Feronerie &&
+            !UnitatiPermise.Contains(_m.UM))
+        {
+            _m.UM = UnitatiPermise.First();
+        }
+        if (_categorie.Formular == FormularProdus.FrontMdf)
+        {
+            _m.TehnicaMdf ??= TehnicaMdf.Vopsit;
+            _m.GrosimeMm ??= 18m;
         }
     }
+
+    private async Task CreeazaCategoria()
+    {
+        _eroare = null;
+        if (string.IsNullOrWhiteSpace(_numeCategorieNoua))
+        {
+            _eroare = "Scrie numele categoriei.";
+            return;
+        }
+
+        try
+        {
+            var id = await ProdusService.CreeazaCategorieAsync(_numeCategorieNoua.Trim(), _formularCategorieNoua, null);
+            _categorii = (await ProdusService.ObtineCategoriiAsync()).ToList();
+            SchimbaCategoria(id);
+            _arataCategorieNoua = false;
+            _numeCategorieNoua = null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            _eroare = ex.Message;
+        }
+    }
+
+    private string NumeFrontGenerat()
+    {
+        var parti = new[] { _m.Culoare?.Trim(), _m.FinisajMdf?.Trim().ToLowerInvariant(), _m.ModelMdf?.Trim() }
+            .Where(p => !string.IsNullOrWhiteSpace(p));
+        var nume = string.Join(" ", parti);
+        return string.IsNullOrWhiteSpace(nume) ? "ex.: Bej nisip ultra mat perlat Cant R2" : nume;
+    }
+
+    private static string Eticheta(string text, string? unitate) => unitate is null ? text : $"{text} ({unitate})";
+
+    private string? NumeServiciu(Guid? id) => id.HasValue ? _servicii.FirstOrDefault(s => s.Id == id)?.Nume : null;
+
+    private static string NumeUm(UnitateMasura um) => um switch
+    {
+        UnitateMasura.Bucata => "Bucată",
+        UnitateMasura.Set => "Set",
+        UnitateMasura.Foaie => "Foaie",
+        UnitateMasura.MetruLiniar => "Metru liniar",
+        UnitateMasura.MetruPatrat => "Metru pătrat",
+        UnitateMasura.Kilogram => "Kilogram",
+        UnitateMasura.Litru => "Litru",
+        UnitateMasura.Ora => "Oră",
+        UnitateMasura.Zi => "Zi",
+        UnitateMasura.Lucrare => "Lucrare",
+        UnitateMasura.Transport => "Transport",
+        UnitateMasura.Procent => "Procent",
+        _ => um.ToString()
+    };
+
+    // ---------- Bucăți de formular refolosite ----------
+
+    private RenderFragment Preturi(string? unitate) => __builder =>
+    {
+        <MudGrid Class="mt-1">
+            <MudItem xs="6">
+                <MudNumericField @bind-Value="_m.PretAchizitie" Label="@(Eticheta("Preț achiziție", unitate))" Min="0m" />
+            </MudItem>
+            <MudItem xs="6">
+                <MudNumericField @bind-Value="_m.PretCalcul" Label="Preț calcul (opțional)" Min="0m"
+                                 HelperText="Gol = se folosește prețul de achiziție." />
+            </MudItem>
+        </MudGrid>
+        Furnizor()(__builder);
+    };
+
+    private RenderFragment Furnizor() => __builder =>
+    {
+        <div class="d-flex align-end gap-2 mt-1">
+            <MudSelect T="Guid?" @bind-Value="_m.FurnizorId" Label="Furnizor (opțional)" Clearable="true" Class="flex-grow-1">
+                @foreach (var furnizor in _furnizori)
+                {
+                    <MudSelectItem T="Guid?" Value="furnizor.Id">@furnizor.Nume</MudSelectItem>
+                }
+            </MudSelect>
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="DeschideDialogAdaugaFurnizor">+ Furnizor</MudButton>
+        </div>
+    };
+
+    private RenderFragment Sugestii(List<string> valori, Action<string> alege) => __builder =>
+    {
+        if (valori.Count > 0)
+        {
+            <div class="d-flex flex-wrap gap-1 mt-1">
+                @foreach (var v in valori)
+                {
+                    <MudChip T="string" Text="@v" Size="Size.Small" Variant="Variant.Outlined" OnClick="@(() => alege(v))" />
+                }
+            </div>
+        }
+    };
+
+    private RenderFragment Variante() => __builder =>
+    {
+        <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Variante pe lungime</MudText>
+        <MudGrid Class="align-end">
+            <MudItem xs="3"><MudNumericField T="decimal?" @bind-Value="_de" Label="De la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="3"><MudNumericField T="decimal?" @bind-Value="_pana" Label="Până la (mm)" Min="0m" /></MudItem>
+            <MudItem xs="3"><MudNumericField T="decimal?" @bind-Value="_pas" Label="Pas (mm)" Min="0m" /></MudItem>
+            <MudItem xs="3">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true" OnClick="GenereazaVariante">Generează</MudButton>
+            </MudItem>
+        </MudGrid>
+
+        if (_variante.Count > 0)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                @_variante.Count variante. Completează prețurile; poți șterge sau adăuga lungimi.
+            </MudText>
+            foreach (var rand in _variante)
+            {
+                <MudGrid Class="align-center" Spacing="1">
+                    <MudItem xs="3"><MudNumericField @bind-Value="rand.LungimeMm" Label="Lungime (mm)" Min="0m" Margin="Margin.Dense" /></MudItem>
+                    <MudItem xs="4"><MudNumericField @bind-Value="rand.PretAchizitie" Label="Preț cumpărare" Min="0m" Margin="Margin.Dense" /></MudItem>
+                    <MudItem xs="4"><MudNumericField @bind-Value="rand.PretCalcul" Label="Preț calcul" Min="0m" Margin="Margin.Dense" /></MudItem>
+                    <MudItem xs="1">
+                        <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small" aria-label="Șterge varianta"
+                                       OnClick="@(() => _variante.Remove(rand))" />
+                    </MudItem>
+                </MudGrid>
+            }
+        }
+        <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small" OnClick="@(() => _variante.Add(new RandVarianta()))">+ Variantă</MudButton>
+    };
+
+    private RenderFragment RolInMobila() => __builder =>
+    {
+        <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1">Rol în mobilă (opțional)</MudText>
+        <MudGrid>
+            <MudItem xs="6">
+                <MudSelect T="TipComponenta?" @bind-Value="_m.TipComponenta" Label="Tip componentă" Clearable="true">
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.Balama)">Balamă</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.Maner)">Mâner</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.Picior)">Picior</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.Blat)">Blat</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.SocluPlastic)">Soclu din plastic</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.Glisiera)">Glisieră</MudSelectItem>
+                    <MudSelectItem T="TipComponenta?" Value="@((TipComponenta?)TipComponenta.SuportSuspendare)">Suport suspendare</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            @if (!_m.ArVariante && (_m.TipComponenta is TipComponenta.Blat or TipComponenta.SocluPlastic or TipComponenta.Glisiera || !string.IsNullOrWhiteSpace(_m.Familie)))
+            {
+                <MudItem xs="6">
+                    <MudNumericField @bind-Value="_m.SpecificatieMm" Label="@(string.IsNullOrWhiteSpace(_m.Familie) ? "Lungime bucată (mm)" : "Lungime variantă (mm)")" Min="0m" />
+                </MudItem>
+            }
+        </MudGrid>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+            Cu tip componentă, produsul apare ca alegere în „Setări mobilă” și intră automat în ofertă.
+        </MudText>
+    };
+
+    // ---------- Acțiuni ----------
 
     private async Task DeschideDialogAdaugaFurnizor()
     {
@@ -167,66 +485,162 @@
         if (rezultat is { Canceled: false, Data: FurnizorDto furnizorNou })
         {
             _furnizori = (await CheltuialaService.ObtineFurnizoriAsync()).ToList();
-            _model.FurnizorId = furnizorNou.Id;
+            _m.FurnizorId = furnizorNou.Id;
         }
+    }
+
+    private void GenereazaVariante()
+    {
+        _eroare = null;
+
+        if (_de is not > 0 || _pana is not > 0 || _pas is not > 0 || _pana < _de)
+        {
+            _eroare = "Completează „De la”, „Până la” și „Pas” (valori mai mari ca 0, iar „Până la” cel puțin cât „De la”).";
+            return;
+        }
+
+        var numar = (int)((_pana.Value - _de.Value) / _pas.Value) + 1;
+        if (numar > 60)
+        {
+            _eroare = $"Ar ieși {numar} variante; limita e 60. Mărește pasul.";
+            return;
+        }
+
+        var existente = _variante.GroupBy(v => v.LungimeMm).ToDictionary(g => g.Key, g => g.First());
+        _variante.Clear();
+        for (var lungime = _de.Value; lungime <= _pana.Value; lungime += _pas.Value)
+        {
+            _variante.Add(existente.TryGetValue(lungime, out var veche) ? veche : new RandVarianta { LungimeMm = lungime });
+        }
+    }
+
+    /// <summary>Doar câmpurile formularului categoriei ajung în cerere; restul se golesc.</summary>
+    private CreeazaProdusRequest CerereDinFormular(string nume)
+    {
+        var placa = Formular == FormularProdus.Placa;
+        var front = Formular == FormularProdus.FrontMdf;
+        var simplu = Formular is FormularProdus.Feronerie or FormularProdus.Simplu;
+
+        return new CreeazaProdusRequest(
+            Nume: nume,
+            Categorie: CategorieProdus.Consumabile, // suprascrisă în serviciu din categoria catalogului
+            UM: _m.UM,
+            PretAchizitie: _m.PretAchizitie,
+            PretCalcul: _m.PretCalcul,
+            ProcentTva: _m.ProcentTva,
+            Subcategorie: placa || front || Formular == FormularProdus.Cant ? null : _m.Subcategorie,
+            FurnizorId: _m.FurnizorId,
+            Observatii: _m.Observatii,
+            LungimeFoaieMm: placa ? _m.LungimeFoaieMm : null,
+            LatimeFoaieMm: placa ? _m.LatimeFoaieMm : null,
+            GrosimeMm: placa || front || Formular == FormularProdus.Cant ? _m.GrosimeMm : null,
+            AreFibra: placa && _m.AreFibra,
+            KerfMm: placa ? _m.KerfMm : null,
+            ServiciuAsociatId: placa ? _m.ServiciuAsociatId : null,
+            TipComponenta: simplu ? _m.TipComponenta : null,
+            SpecificatieMm: simplu ? _m.SpecificatieMm : null,
+            Familie: simplu ? _m.Familie : null,
+            FinisajMdf: front ? _m.FinisajMdf : null,
+            TehnicaMdf: front ? _m.TehnicaMdf : null,
+            ModelMdf: front ? _m.ModelMdf : null,
+            CategorieCatalogId: _categorieId,
+            Culoare: front ? _m.Culoare : null);
     }
 
     private async Task Salveaza()
     {
+        _eroare = null;
+        if (_categorie is null) return;
+
         await _form.Validate();
         if (!_form.IsValid) return;
 
-        if (_model.Categorie == CategorieProdus.Materiale &&
-            (_model.LungimeFoaieMm is null or <= 0 || _model.LatimeFoaieMm is null or <= 0))
+        var nume = _m.Nume?.Trim() ?? string.Empty;
+        if (Formular == FormularProdus.FrontMdf && string.IsNullOrWhiteSpace(nume))
         {
+            if (string.IsNullOrWhiteSpace(_m.Culoare))
+            {
+                _eroare = "Completează culoarea (sau numele) frontului.";
+                return;
+            }
+            nume = NumeFrontGenerat();
+        }
+
+        if (Formular == FormularProdus.Placa && (_m.LungimeFoaieMm is not > 0 || _m.LatimeFoaieMm is not > 0))
+        {
+            _eroare = "Completează lungimea și lățimea foii.";
             return;
         }
 
         _seSalveaza = true;
-
-        if (ProdusDeEditat is not null)
+        try
         {
-            await ProdusService.ActualizeazaProdusAsync(new ActualizeazaProdusRequest(
-                Id: ProdusDeEditat.Id,
-                Nume: _model.Nume,
-                Categorie: _model.Categorie,
-                Subcategorie: _model.Subcategorie,
-                UM: _model.UM,
-                PretAchizitie: _model.PretAchizitie,
-                PretCalcul: _model.PretCalcul,
-                ProcentTva: _model.ProcentTva,
-                FurnizorId: _model.FurnizorId,
-                Observatii: _model.Observatii,
-                LungimeFoaieMm: _model.LungimeFoaieMm,
-                LatimeFoaieMm: _model.LatimeFoaieMm,
-                GrosimeMm: _model.GrosimeMm,
-                PermiteRotire: _model.PermiteRotire,
-                AreFibra: _model.AreFibra,
-                KerfMm: _model.KerfMm,
-                ServiciuAsociatId: _model.ServiciuAsociatId));
+            if (ProdusDeEditat is not null)
+            {
+                var c = CerereDinFormular(nume);
+                await ProdusService.ActualizeazaProdusAsync(new ActualizeazaProdusRequest(
+                    Id: ProdusDeEditat.Id,
+                    Nume: c.Nume,
+                    Categorie: c.Categorie,
+                    Subcategorie: c.Subcategorie,
+                    UM: c.UM,
+                    PretAchizitie: c.PretAchizitie,
+                    PretCalcul: c.PretCalcul,
+                    ProcentTva: c.ProcentTva,
+                    FurnizorId: c.FurnizorId,
+                    Observatii: c.Observatii,
+                    LungimeFoaieMm: c.LungimeFoaieMm,
+                    LatimeFoaieMm: c.LatimeFoaieMm,
+                    GrosimeMm: c.GrosimeMm,
+                    AreFibra: c.AreFibra,
+                    KerfMm: c.KerfMm,
+                    ServiciuAsociatId: c.ServiciuAsociatId,
+                    TipComponenta: c.TipComponenta,
+                    SpecificatieMm: c.SpecificatieMm,
+                    Familie: c.Familie,
+                    FinisajMdf: c.FinisajMdf,
+                    TehnicaMdf: c.TehnicaMdf,
+                    ModelMdf: c.ModelMdf,
+                    CategorieCatalogId: c.CategorieCatalogId,
+                    Culoare: c.Culoare));
+            }
+            else if (_m.ArVariante)
+            {
+                if (_variante.Count == 0)
+                {
+                    _eroare = "Generează sau adaugă cel puțin o variantă.";
+                    return;
+                }
+
+                var sablon = CerereDinFormular(nume) with { PretAchizitie = 0m, PretCalcul = null };
+                var variante = _variante.Select(v => new VariantaLungime(v.LungimeMm, v.PretAchizitie, v.PretCalcul)).ToList();
+                await ProdusService.CreeazaVarianteAsync(new CreeazaVarianteRequest(sablon, variante));
+            }
+            else
+            {
+                if (FamilieSablon is not null)
+                {
+                    if (_m.SpecificatieMm is not > 0)
+                    {
+                        _eroare = "Completează lungimea variantei.";
+                        return;
+                    }
+                    nume = $"{_m.Familie} {_m.SpecificatieMm.Value:0.##} mm";
+                }
+
+                await ProdusService.CreeazaProdusAsync(CerereDinFormular(nume));
+            }
         }
-        else
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
-            await ProdusService.CreeazaProdusAsync(new CreeazaProdusRequest(
-                Nume: _model.Nume,
-                Categorie: _model.Categorie,
-                UM: _model.UM,
-                PretAchizitie: _model.PretAchizitie,
-                PretCalcul: _model.PretCalcul,
-                ProcentTva: _model.ProcentTva,
-                Subcategorie: _model.Subcategorie,
-                FurnizorId: _model.FurnizorId,
-                Observatii: _model.Observatii,
-                LungimeFoaieMm: _model.LungimeFoaieMm,
-                LatimeFoaieMm: _model.LatimeFoaieMm,
-                GrosimeMm: _model.GrosimeMm,
-                PermiteRotire: _model.PermiteRotire,
-                AreFibra: _model.AreFibra,
-                KerfMm: _model.KerfMm,
-                ServiciuAsociatId: _model.ServiciuAsociatId));
+            _eroare = ex.Message;
+            return;
+        }
+        finally
+        {
+            _seSalveaza = false;
         }
 
-        _seSalveaza = false;
         MudDialog.Close(DialogResult.Ok(true));
     }
 
@@ -235,20 +649,33 @@
     private class ModelProdus
     {
         public string Nume { get; set; } = string.Empty;
-        public CategorieProdus Categorie { get; set; } = CategorieProdus.Materiale;
         public string? Subcategorie { get; set; }
         public UnitateMasura UM { get; set; } = UnitateMasura.Bucata;
         public decimal PretAchizitie { get; set; }
         public decimal? PretCalcul { get; set; }
-        public decimal ProcentTva { get; set; } = 19m;
+        public decimal ProcentTva { get; set; } = 21m;
         public Guid? FurnizorId { get; set; }
         public string? Observatii { get; set; }
         public decimal? LungimeFoaieMm { get; set; }
         public decimal? LatimeFoaieMm { get; set; }
         public decimal? GrosimeMm { get; set; }
-        public bool PermiteRotire { get; set; }
         public bool AreFibra { get; set; }
-        public decimal? KerfMm { get; set; } = 4m;
+        public decimal? KerfMm { get; set; }
         public Guid? ServiciuAsociatId { get; set; }
+        public TipComponenta? TipComponenta { get; set; }
+        public decimal? SpecificatieMm { get; set; }
+        public string? Familie { get; set; }
+        public TehnicaMdf? TehnicaMdf { get; set; }
+        public string? Culoare { get; set; }
+        public string? FinisajMdf { get; set; }
+        public string? ModelMdf { get; set; }
+        public bool ArVariante { get; set; }
+    }
+
+    private class RandVarianta
+    {
+        public decimal LungimeMm { get; set; }
+        public decimal PretAchizitie { get; set; }
+        public decimal? PretCalcul { get; set; }
     }
 }

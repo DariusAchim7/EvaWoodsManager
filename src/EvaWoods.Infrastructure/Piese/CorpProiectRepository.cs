@@ -22,7 +22,19 @@ public class CorpProiectRepository : ICorpProiectRepository
     {
         return await _context.CorpuriProiect
             .Where(c => c.ProiectId == proiectId)
-            .OrderBy(c => c.Nume)
+            .OrderBy(c => c.Ordine)
+            .ThenBy(c => c.Nume)
             .ToListAsync(ct);
+    }
+
+    public async Task<CorpProiect?> ObtineDupaIdAsync(Guid id, CancellationToken ct = default)
+    {
+        return await _context.CorpuriProiect.FirstOrDefaultAsync(c => c.Id == id, ct);
+    }
+
+    public Task StergeAsync(CorpProiect corp, CancellationToken ct = default)
+    {
+        _context.CorpuriProiect.Remove(corp);
+        return Task.CompletedTask;
     }
 }

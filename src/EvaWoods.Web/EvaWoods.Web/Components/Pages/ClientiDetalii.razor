@@ -120,6 +120,10 @@ else
 }
 
 @code {
+    private static readonly DialogOptions OptiuniDialogProiect = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+    private static readonly DialogOptions OptiuniDialogClient = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
     [Parameter] public Guid ClientId { get; set; }
 
     private ClientDto? _client;
@@ -162,7 +166,7 @@ else
             ["ClientIdImplicit"] = ClientId
         };
 
-        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect", parametri);
+        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect", parametri, OptiuniDialogProiect);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })
@@ -181,7 +185,7 @@ else
             ["ClientDeEditat"] = _client
         };
 
-        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Editează client", parametri);
+        var dialog = await DialogService.ShowAsync<AdaugaClientDialog>("Editează client", parametri, OptiuniDialogClient);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })

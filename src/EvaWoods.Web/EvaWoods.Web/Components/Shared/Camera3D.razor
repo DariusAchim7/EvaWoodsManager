@@ -1,0 +1,100 @@
+﻿@using EvaWoods.Application.Corpuri
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div>
+    <div class="d-flex align-center mb-1" style="gap: 8px;">
+        <MudText Typo="Typo.subtitle2">Camera 3D</MudText>
+        <MudSpacer />
+        <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">
+            <MudButton OnClick="@(() => Vedere("perspectiva"))">3D</MudButton>
+            <MudButton OnClick="@(() => Vedere("sus"))">De sus</MudButton>
+        </MudButtonGroup>
+    </div>
+
+    @if (Scena is { CameraCompletata: false })
+    {
+        <MudText Typo="Typo.caption" Color="Color.Warning" Class="d-block mb-1">
+            Completează lungimea și lățimea camerei în „Setări mobilă”; până atunci camera e estimată din corpuri.
+        </MudText>
+    }
+
+    <div @ref="_element"
+         style="width: 100%; height: @(Inaltime)px; border-radius: 10px; overflow: hidden; border: 1px solid var(--mud-palette-lines-default); touch-action: none;">
+    </div>
+
+    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1">
+        Trage pentru rotire, rotița sau două degete pentru zoom. Click pe un corp îl selectează în listă.
+    </MudText>
+</div>
+
+@code {
+    /// <summary>Scena de desenat; se retrimite în browser doar când se schimbă obiectul.</summary>
+    [Parameter] public Scena3DDto? Scena { get; set; }
+    [Parameter] public Guid? Selectat { get; set; }
+    [Parameter] public EventCallback<Guid> OnSelectat { get; set; }
+    [Parameter] public int Inaltime { get; set; } = 420;
+
+    private ElementReference _element;
+    private IJSObjectReference? _modul;
+    private DotNetObjectReference<Camera3D>? _referinta;
+    private Scena3DDto? _scenaTrimisa;
+    private Guid? _selectatTrimis;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _modul = await JS.InvokeAsync<IJSObjectReference>("import", "./js/camera3d.js");
+            _referinta = DotNetObjectReference.Create(this);
+            await _modul.InvokeVoidAsync("init", _element, _referinta);
+        }
+
+        if (_modul is null) return;
+
+        if (Scena is not null && !ReferenceEquals(Scena, _scenaTrimisa))
+        {
+            _scenaTrimisa = Scena;
+            await _modul.InvokeVoidAsync("actualizeaza", _element, Scena);
+        }
+
+        if (Selectat != _selectatTrimis)
+        {
+            _selectatTrimis = Selectat;
+            await _modul.InvokeVoidAsync("selecteaza", _element, Selectat?.ToString());
+        }
+    }
+
+    [JSInvokable]
+    public async Task CorpSelectatIn3D(Guid corpId)
+    {
+        _selectatTrimis = corpId;
+        await OnSelectat.InvokeAsync(corpId);
+        if (_modul is not null)
+            await _modul.InvokeVoidAsync("aratacard", corpId.ToString());
+    }
+
+    private async Task Vedere(string fel)
+    {
+        if (_modul is not null)
+            await _modul.InvokeVoidAsync("vedere", _element, fel);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_modul is not null)
+            {
+                await _modul.InvokeVoidAsync("dispose", _element);
+                await _modul.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // Circuitul s-a închis; browserul a eliberat deja totul.
+        }
+
+        _referinta?.Dispose();
+    }
+}

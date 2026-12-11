@@ -81,6 +81,12 @@ public class LinieOferta
         CantitateOfertata = cantitateOfertata;
     }
 
+    public void ActualizeazaPreturi(decimal pretCost, decimal pretVanzare)
+    {
+        PretCostSnapshot = pretCost;
+        PretVanzareSnapshot = pretVanzare;
+    }
+
     public void ComutaVizibilClient()
     {
         VizibilClient = !VizibilClient;

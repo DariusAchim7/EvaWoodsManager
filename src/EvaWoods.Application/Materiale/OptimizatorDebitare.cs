@@ -35,11 +35,12 @@ public static class OptimizatorDebitare
     * 1 = varianta initiala: sortare doar pe suprafata, best short side fit.
     * 2 = sortare max latura -> min latura -> arie, Best Long Side Fit,
     *     ambele splituri guillotine; piesele cu fibra nu se rotesc.
+    * 3 = rotirea e decisa pe fiecare piesa (Piesa.PermiteRotire), nu de material.
     *
     * Incrementeaza la ORICE schimbare care poate produce alte rezultate:
     * calculele salvate cu alta versiune apar automat ca "Necesita recalculare".
     */
-    public const int VersiuneCuranta = 2;
+    public const int VersiuneCuranta = 3;
 
     private record DreptunghiLiber(
         decimal X,

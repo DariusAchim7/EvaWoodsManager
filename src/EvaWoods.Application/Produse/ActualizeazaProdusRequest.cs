@@ -16,7 +16,14 @@ public record ActualizeazaProdusRequest(
     decimal? LungimeFoaieMm,
     decimal? LatimeFoaieMm,
     decimal? GrosimeMm,
-    bool PermiteRotire,
     bool AreFibra,
     decimal? KerfMm,
-    Guid? ServiciuAsociatId);
+    Guid? ServiciuAsociatId,
+    TipComponenta? TipComponenta = null,
+    decimal? SpecificatieMm = null,
+    string? Familie = null,
+    string? FinisajMdf = null,
+    TehnicaMdf? TehnicaMdf = null,
+    string? ModelMdf = null,
+    Guid? CategorieCatalogId = null,
+    string? Culoare = null);

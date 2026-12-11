@@ -254,6 +254,8 @@
 </div>
 
 @code {
+    private static readonly DialogOptions OptiuniDialogProiect = new() { MaxWidth = MaxWidth.Small, FullWidth = true };
+
     private List<ProiectDto>? _proiecte;
     private bool _seIncarca = true;
 
@@ -286,7 +288,7 @@
 
     private async Task DeschideDialogAdaugaProiect()
     {
-        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect");
+        var dialog = await DialogService.ShowAsync<AdaugaProiectDialog>("Adaugă proiect", new DialogParameters(), OptiuniDialogProiect);
         var rezultat = await dialog.Result;
 
         if (rezultat is { Canceled: false })

@@ -34,6 +34,13 @@ public class ProdusRepository : IProdusRepository
         await Task.CompletedTask;
     }
 
+    public async Task<(int LiniiOferta, int Piese)> NumaraUtilizariAsync(Guid produsId, CancellationToken ct = default)
+    {
+        var linii = await _context.LiniiOferta.CountAsync(l => l.ProdusId == produsId, ct);
+        var piese = await _context.Piese.CountAsync(p => p.MaterialProdusId == produsId || p.MaterialCantProdusId == produsId, ct);
+        return (linii, piese);
+    }
+
     public async Task<int> ObtineNumarPeCategorieAsync(CategorieProdus categorie, CancellationToken ct = default)
     {
         return await _context.Produse.CountAsync(p => p.Categorie == categorie, ct);

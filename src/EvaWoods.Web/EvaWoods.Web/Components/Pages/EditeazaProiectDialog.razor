@@ -16,7 +16,6 @@
                 <MudSelectItem T="TipPrincipalProiect?" Value="TipPrincipalProiect.MobilierComercial">Mobilier comercial</MudSelectItem>
                 <MudSelectItem T="TipPrincipalProiect?" Value="TipPrincipalProiect.AltTip">Alt tip</MudSelectItem>
             </MudSelect>
-            <MudTextField @bind-Value="_model.Subtip" Label="Subtip (opțional)" Class="mt-3" />
             <MudTextField @bind-Value="_model.Descriere" Label="Descriere proiect" Lines="3" Class="mt-3" />
             <MudNumericField @bind-Value="_model.Valoare" Label="Valoare (lei)" Required="true" Min="0m" Class="mt-3" />
             <MudDatePicker @bind-Date="_model.TermenLimita" Label="Termen limită" Class="mt-3" />
@@ -65,7 +64,7 @@
             Id: ProiectDeEditat.Id,
             Nume: _model.Nume,
             Valoare: _model.Valoare,
-            Subtip: _model.Subtip,
+            Subtip: ProiectDeEditat.Subtip,
             TipPrincipal: _model.TipPrincipal,
             Descriere: _model.Descriere,
             TermenLimita: _model.TermenLimita,
